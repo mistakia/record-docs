@@ -118,7 +118,7 @@ These obligations of chapter 8 apply as written:
 
 - **Streaming.** Audio is streamed from `/audio/<cid>` with Range requests
   that carry the bearer token. The application SHOULD ask for ranges of at
-  least 4 MiB, since a node may read the whole blob for each range request.
+  least 4 MiB, so that playback does not wait on a round trip per range.
 - **Next track.** The application SHOULD preload the next track so that
   transitions do not wait on the network.
 - **Unplayable formats.** A track whose format the platform cannot decode

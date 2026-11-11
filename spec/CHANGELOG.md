@@ -1,5 +1,12 @@
 # Record Protocol Specification — Changelog
 
+## v2.1.1 — 2026-11-11
+
+API documentation and client guidance correction, no protocol or vector change, per task user:task/record/stream-record-node-audio-range-reads.md. Chapter 7 is version 2.0.1 and chapter 10 version 2.1.1.
+
+- **416 on `/audio/{cid}`.** Chapter 7 lists the 416 Range Not Satisfiable response, with `Content-Range: bytes */<size>`, that a node already sends for a range the blob cannot satisfy.
+- **Range size on iOS (§10.5).** The 4 MiB minimum is kept as a latency suggestion. The rationale that a node may read the whole blob for each range request is dropped, since record-node reads only the blocks that cover a range.
+
 ## v2.1.0 — 2026-11-05
 
 Client addition, no protocol, API, or vector change, per task user:task/record/improve-record-ios-connect-flow-and-milestone-2-ui.md. Chapter 8 is version 2.1 and chapter 10 version 2.1.
