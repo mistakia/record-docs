@@ -464,12 +464,17 @@ are unchanged. Re-deriving an entry a second time appends nothing.
 Recording a listen produces a minimal operation in the listens
 library:
 
-1. `listens.add({ trackId, address })` — append the operation
-   `{ trackId, address, timestamp }` (§2.7) to the listens log.
+1. `listens.add({ trackId, address, timestamp?, clientListenId? })` —
+   append the operation `{ trackId, address, timestamp, clientListenId? }`
+   (§2.7) to the listens log. The writer uses the caller's `timestamp`
+   when one is given and stamps the current time only when none is.
 2. Sign and pin the listens-log entry hash.
 
 Implementations MUST reject a listen write with a missing `trackId`.
-Listen entries MUST NOT be deletable.
+Listen entries MUST NOT be deletable. A writer SHOULD NOT append a
+listen whose `clientListenId` its identity's listens libraries already
+hold. Readers still collapse such a listen if one is appended (§2.7), so
+skipping the append only saves an entry.
 
 ## 6.6 Deduplication guarantees
 
