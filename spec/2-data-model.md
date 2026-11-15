@@ -299,14 +299,34 @@ NOT use the envelope or a content-addressed payload.
 
 ```
 {
-  trackId:   <string>,     // REQUIRED — the track id being played
-  address:   <string>,     // REQUIRED — library address the track was from
-  timestamp: <uint64>      // milliseconds since Unix epoch
+  trackId:        <string>,  // REQUIRED — the track id being played
+  address:        <string>,  // REQUIRED — library address the track was from
+  timestamp:      <uint64>,  // milliseconds since Unix epoch
+  clientListenId: <string>   // OPTIONAL — client-minted key for this listen
 }
 ```
 
 Listens entries are append-only and MUST NOT be deletable.
 Implementations MUST reject a listen write with a missing `trackId`.
+
+`clientListenId` lets a client that queues listens send one more than
+once without it counting more than once. It is minted by the client
+when the listen is captured, and the same value is sent on every
+retry. Its value matches `^[A-Za-z0-9._:-]{1,128}$`, and clients SHOULD
+use a random UUID.
+
+- Within one listens library, listens that share a `clientListenId`
+  are one listen. That listen is the entry with the lowest entry hash,
+  compared as raw multihash bytes as in §4.4.2, so every reader settles
+  on the same one whatever order the entries arrived in. Listens in different listens libraries are never
+  merged this way.
+- A `clientListenId` that does not match the pattern is treated as
+  absent. The entry is still valid, and it counts as a listen of its
+  own.
+- A listen without a `clientListenId` is always a listen of its own.
+
+A receiver MUST ignore a listen payload field this section does not
+define, and MUST keep the signed bytes as they are.
 
 ## 2.8 Operation shapes (PUT / DEL)
 

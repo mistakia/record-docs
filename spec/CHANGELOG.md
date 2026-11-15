@@ -1,5 +1,14 @@
 # Record Protocol Specification — Changelog
 
+## v2.2.0 — 2026-11-15
+
+Minor version, additive protocol and API change with no vector change, per task user:task/record/add-client-timestamp-and-idempotency-to-record-listens.md. Every v2.1 listen entry stays valid and counts as before. Chapter 7 is version 2.1.0 and chapter 10 version 2.2.
+
+- **Client listen key (§2.7).** A listen payload may carry `clientListenId`, a client-minted key. Within one listens library, listens that share it are one listen, the entry with the lowest entry hash compared as raw multihash bytes (§4.4.2). A key that does not match `^[A-Za-z0-9._:-]{1,128}$` is treated as absent. Receivers ignore a listen payload field §2.7 does not define and keep the signed bytes. A v2.1 peer already accepts a keyed listen, but counts each copy as a listen of its own.
+- **Caller-supplied time (§6.5).** The writer uses the caller's `timestamp` when one is given, and SHOULD NOT append a listen whose key the identity's listens libraries already hold.
+- **`POST /listens` (chapter 7).** Optional `listened_at_ms` and `client_listen_id`, the key requiring the time. The node returns 400 for a time more than 5 minutes ahead of its clock or more than 90 days behind it, and returns 200 with the current count, appending nothing, for a key it already holds. A client drops a listen that gets 400. A node implementing chapter 7 2.0.1 ignores both fields, so it dates a replay when it receives it and counts it again; a client that retries an unknown outcome needs a 2.1.0 node.
+- **iOS listens (§10.6).** The application mints the key and capture time when a listen is captured and sends both on every attempt, so a replay is counted once and keeps the time it was heard. The §10.3.2 override reads accordingly.
+
 ## v2.1.1 — 2026-11-11
 
 API documentation and client guidance correction, no protocol or vector change, per task user:task/record/stream-record-node-audio-range-reads.md. Chapter 7 is version 2.0.1 and chapter 10 version 2.1.1.

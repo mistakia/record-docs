@@ -1,7 +1,7 @@
 # Record Protocol Specification — iOS Application
 
-**Version**: 2.1
-**Status**: v2.1.0-draft
+**Version**: 2.2
+**Status**: v2.2.0-draft
 
 This chapter specifies the **iOS application**: a native iPhone client that
 consumes a node's HTTP/WS API for browsing, playing and lightly curating a
@@ -73,7 +73,7 @@ These obligations of chapter 8 apply as written:
 | Chapter 8 obligation | iOS application |
 | --- | --- |
 | §8.8.3: a hibernation snapshot with a user-configurable budget, default 50MB | No snapshot at version 1 (§10.7) |
-| §8.9.1: listen recording | At least once and dated by the node (§10.6) |
+| §8.9.1: listen recording | Queued on disk and sent with a client key and capture time (§10.6) |
 | §8.10.7: tokens in the macOS Keychain | Tokens in the iOS keychain |
 | §8.7.4 and §8.7.2: a non-loopback node | A LAN node over plain HTTP is allowed (§10.3.3) |
 
@@ -136,14 +136,17 @@ These obligations of chapter 8 apply as written:
   playhead position does not count, only time played.
 - Listens go to the identity's listens library (§8.6.9) with the library the
   track was played from.
-- **At least once.** Each listen is queued on disk before it is sent, and
-  sent again after a failure, a reconnect or a return to the foreground. A
-  response lost in transit can therefore duplicate a listen. The queue keeps
-  its newest 500 entries, and keeps them while the token is refused.
-- **Dated by the node.** Version 1 sends no client timestamp, so a listen
-  replayed after an outage carries the time the node received it.
-- Both limits lift when chapter 7 gains client timestamps and idempotency
-  keys for listens.
+- **Queued on disk.** Each listen is queued on disk before it is sent, and
+  sent again after a failure, a reconnect or a return to the foreground. The
+  queue keeps its newest 500 entries, and keeps them while the token is
+  refused.
+- **Counted once, dated when heard.** When a listen is captured, the
+  application mints its `client_listen_id` and records its `listened_at_ms`
+  (chapter 7 `POST /listens`), and sends both on every attempt. A response
+  lost in transit therefore cannot duplicate a listen, and a listen replayed
+  after an outage keeps the time it was heard.
+- A listen that gets 400 is dropped from the queue rather than sent again.
+  A listen held longer than the node's 90-day window is one such listen.
 
 ## 10.7 Snapshot
 
