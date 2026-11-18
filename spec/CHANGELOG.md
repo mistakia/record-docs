@@ -1,5 +1,11 @@
 # Record Protocol Specification — Changelog
 
+## v2.2.1 — 2026-11-18
+
+Client guidance, no protocol, API, or vector change, per task user:task/record/add-client-timestamp-and-idempotency-to-record-listens.md. Chapter 8 is version 2.2.
+
+- **Desktop listens (§8.9.1).** The application mints the key and capture time when a play crosses the listen threshold and sends both on every attempt. Unsent listens survive a restart, are kept per node, and are sent again after any failure that may pass, a refused token included, and dropped on any other answer, 400 among them.
+
 ## v2.2.0 — 2026-11-15
 
 Minor version, additive protocol and API change with no vector change, per task user:task/record/add-client-timestamp-and-idempotency-to-record-listens.md. Every v2.1 listen entry stays valid and counts as before. Chapter 7 is version 2.1.0 and chapter 10 version 2.2.
