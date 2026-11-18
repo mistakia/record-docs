@@ -1,7 +1,7 @@
 # Record Protocol Specification — Desktop Application
 
-**Version**: 2.1
-**Status**: v2.1.0-draft
+**Version**: 2.2
+**Status**: v2.2.1-draft
 
 This chapter specifies the **desktop application** — a client that consumes a
 node's HTTP/WS API to provide a headed, interactive music-library experience.
@@ -1149,7 +1149,15 @@ implementation.
 - **Adoption.** Adopt a track from any visible library into a chosen
   writable library.
 - **Listen recording.** Background recording after a configurable threshold
-  (recommended 60s). Listen history view.
+  (recommended 60s). Listen history view. When a play crosses the threshold,
+  the application mints the listen's `client_listen_id` and records its
+  `listened_at_ms` (chapter 7 `POST /listens`), and sends both on every
+  attempt, so a listen whose response was lost is counted once and a listen
+  sent late keeps the time it was heard. Unsent listens are kept durably per
+  node, across restarts, and are sent only to the node they were captured
+  against. A listen is sent again after any failure that may pass (no
+  response, the node unreachable or busy, the token refused, or a 5xx) and
+  dropped on any other answer, 400 among them.
 - **Profile editing.** Edit the identity's profile (name, bio, avatar).
   A bundled node's first launch asks the person's name and writes it to
   the profile.
