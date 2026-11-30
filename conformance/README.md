@@ -11,7 +11,7 @@ RECORD_NODE_BINARY=/path/to/record-node npm test
 
 - `RECORD_NODE_BINARY` names one executable. For the TypeScript reference node, write a two-line wrapper around `node dist/cli.js`, since that file is not executable.
 - Node 22.13 or later. The suite has no npm dependencies: it uses Node's built-in `fetch`, `FormData`, `WebSocket` and `node:test`.
-- ffmpeg 7.1.1 and fpcalc 1.5.1 must be on `PATH`, the versions the F7 vectors were produced with. Ingest cases fail, never skip, when they are missing. record-node's `cli/fetch-toolchain.sh` fetches both for Linux x86_64.
+- ffmpeg 9.1 and fpcalc 1.6.2 must be on `PATH`, the versions the F7 vectors were produced with. Ingest cases fail, never skip, when they are missing. record-node's `cli/fetch-toolchain.sh` fetches both for Linux x86_64.
 - `npm test` runs the case files one at a time (`--test-concurrency=1`), then the chapter 7 coverage check as a second run. A free port the harness picks can still be taken by another process before the node binds, so a start that fails with EADDRINUSE is retried on a fresh port, up to three launches. Each content-processing case stops its nodes when it ends, and every temporary directory is removed when its case file ends. A full run takes about five minutes locally and seven in CI.
 - `RECORD_CONFORMANCE_ALLOW_PUBLIC_NETWORK=1` also runs the one case that starts a node with no `--config`. Such a node runs in public mode and reaches the live Record network, so the case is off by default and in CI.
 
@@ -50,7 +50,7 @@ The spec fixes only `--port` and `--data-dir` (§8.4.2). The suite also relies o
 RECORD_NODE_DIR=../record-node node conformance/crosscheck/crosscheck-vectors.mjs [vectors-directory]
 ```
 
-It prints one line per vector file and exits non-zero on any disagreement or on a vector file it has no checker for. The audio pipeline check runs in full only when ffmpeg 7.1.1 and fpcalc 1.5.1 are on PATH, and otherwise compares the tool flags and pinned versions; its line says which ran.
+It prints one line per vector file and exits non-zero on any disagreement or on a vector file it has no checker for. The audio pipeline check runs in full only when ffmpeg 9.1 and fpcalc 1.6.2 are on PATH, and otherwise compares the tool flags and pinned versions; its line says which ran.
 
 ## Where each reference case went
 

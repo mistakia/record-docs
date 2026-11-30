@@ -8,7 +8,7 @@
 // Usage: RECORD_NODE_DIR=<record-node checkout> node conformance/crosscheck/crosscheck-vectors.mjs [vectors dir]
 //   RECORD_NODE_DIR needs dist/ and node_modules (bun install --frozen-lockfile --ignore-scripts).
 //   The vectors dir defaults to spec/fixtures/vectors/. audio-pipeline-smoke runs the full
-//   pipeline only when ffmpeg 7.1.1 and fpcalc 1.5.1 are on PATH, else its flags and pins.
+//   pipeline only when ffmpeg 9.1 and fpcalc 1.6.2 are on PATH, else its flags and pins.
 // Prints one line per file and exits non-zero on any disagreement.
 
 import { createHash } from 'node:crypto'

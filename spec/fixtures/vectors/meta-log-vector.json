@@ -63,17 +63,17 @@
             }
           },
           {
-            "entry_hash": "zBwWX7isyhFyCGzkHqmj5XZ4Auq7rss84UsPqtb4LCXsJmJwschU9Nnpn9PkBkFnSNFX2dA8t55QbMFfmyNZUu1HmFkuB",
+            "entry_hash": "zBwWX6ZoHNcqzuDpUhN3K8pRgsJektKgyFLPWgve6jfNjQKD2iaDP8mz8UdfDfqejAgvXy1XsshSqZPb2zTxPErXV2kHs",
             "signed": {
               "id": "/record/zBwWX5yfKGoxN42dyykh9tRxq4CjbydSPBpNkVzLe5bmjCRib33F7AiUsRGchrTCgvjDvRVJsC89Rv7Wfk17n8sqMkEFx/identity",
               "payload": {
                 "op": "PUT",
-                "key": "ea317d7b780354af3f9a5ec60689f04b2c8accc9f71f614d07ebbb3ae32b27a3",
+                "key": "df0fb4b497498af83f17eb0a203514ed50a6c7b22074922df6ad7b36490b326e",
                 "value": {
                   "type": "pin",
                   "v": 1,
                   "timestamp": 1700000000002,
-                  "cid": "bafkreiadbncfqhr7bpdxib72v44vrxtyvfnsk6yuow7quzo4jjo7iwtvbi"
+                  "cid": "bafkreidhlrqec7hhprqr57xqvz4zf4i6llozezjzyhnjljdwbhnzvxf4fi"
                 }
               },
               "next": [
@@ -86,11 +86,11 @@
                 "time": 3
               },
               "key": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
-              "sig": "3045022100ab13d2c06efb2b2b968ca265ebb8634494e388942298c8972c79ac14f95de06b022005b73b28a3a417b920f705a6b1ccbd47f292b00bfbd36270456881f81c46b373"
+              "sig": "304402206b5d220f02e0a16b317f9b5102797879b4d475f00a83ceba4383c13deaf305b502200b1817cfe658145bdc2afc695bf561c2d990f9cf2d915827925feeb3a659802c"
             }
           },
           {
-            "entry_hash": "zBwWX94oXV3jxM3ZchvB6FVBDJ6va4BhRvLinaHkaMGKcTrmV5fJDYtJXFGXMxB4Sra39YT1ugrBTrWjAzKtYdTV2RRSE",
+            "entry_hash": "zBwWX9qyKBFKFKmfQj1FPSvQk9685nLpwMFsx891asioF6SuYHEfxfAKY4y4jDfksN3Bi3w2Xqxt9Dw88G2BMag6C7R4e",
             "signed": {
               "id": "/record/zBwWX5yfKGoxN42dyykh9tRxq4CjbydSPBpNkVzLe5bmjCRib33F7AiUsRGchrTCgvjDvRVJsC89Rv7Wfk17n8sqMkEFx/identity",
               "payload": {
@@ -102,7 +102,7 @@
                 }
               },
               "next": [
-                "zBwWX7isyhFyCGzkHqmj5XZ4Auq7rss84UsPqtb4LCXsJmJwschU9Nnpn9PkBkFnSNFX2dA8t55QbMFfmyNZUu1HmFkuB"
+                "zBwWX6ZoHNcqzuDpUhN3K8pRgsJektKgyFLPWgve6jfNjQKD2iaDP8mz8UdfDfqejAgvXy1XsshSqZPb2zTxPErXV2kHs"
               ],
               "refs": [],
               "v": 2,
@@ -111,11 +111,11 @@
                 "time": 4
               },
               "key": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
-              "sig": "3044022072563fabbbde68d3cc02cb3be2b9d7ef783c67e22088cd04f1c49dcee03e7f27022062877af78501fd4d545ae8f1a88ef95a47d824ed0dba415aa06e1a76292a2edc"
+              "sig": "3045022100e1341936995cbb7b4947cc0705b8da0822fd1d80f4befe04d0e8d753d1ba628a0220064def69227c4ec7f55338ba2dd4c19a438d060c7482df268eec9adddd32ff74"
             }
           },
           {
-            "entry_hash": "zBwWX6nT9Emb12f1Rxneu5RsNzeydWpBKjKeyyzrZ15CWZK1TxUEsLYh86ViLDkdXQVJRGpzhggZr3xMRF32LMHgt1Xfa",
+            "entry_hash": "zBwWX8TNiVhRGMQXGGFgeh6N75G4aFFz5eYzo1nknUhN2GU6qazss4xP4dTRskqyH8mEdkdycPgDjWJbEyXUMciGNXNti",
             "signed": {
               "id": "/record/zBwWX5yfKGoxN42dyykh9tRxq4CjbydSPBpNkVzLe5bmjCRib33F7AiUsRGchrTCgvjDvRVJsC89Rv7Wfk17n8sqMkEFx/identity",
               "payload": {
@@ -129,7 +129,7 @@
                 }
               },
               "next": [
-                "zBwWX94oXV3jxM3ZchvB6FVBDJ6va4BhRvLinaHkaMGKcTrmV5fJDYtJXFGXMxB4Sra39YT1ugrBTrWjAzKtYdTV2RRSE"
+                "zBwWX9qyKBFKFKmfQj1FPSvQk9685nLpwMFsx891asioF6SuYHEfxfAKY4y4jDfksN3Bi3w2Xqxt9Dw88G2BMag6C7R4e"
               ],
               "refs": [],
               "v": 2,
@@ -138,11 +138,11 @@
                 "time": 5
               },
               "key": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
-              "sig": "30450221008d02fa95ff108729deef1853adfb17f45f799642e6e939c532b357e4dd4bf55d02207e2e9af45d7b64cbe6fa6b06d34206059ea76c8d028cb2aad59b9f5bd9aa2261"
+              "sig": "304402200b9585edefb0f995b77e20c26e8b16c991b5b6cf74d54f9baaf685c7fa2a55a702200206e9a52c522846ec2ef785ef163f505843e69637c8074f554b78c5482190ae"
             }
           },
           {
-            "entry_hash": "zBwWX5fV5s75PvpNVUkMnDLLyPZa6ZjX7Bn3muUZXojLYrMMyZTZNRhdkeePDfnfNLGvUiQSh91vmHfSfoF3gHPKQG3zH",
+            "entry_hash": "zBwWX9cGRrKnDYoRr2xiBCPgb4NavtRkLTxa329Epc1auetkzBtnbfsqboZqdyBhoE1CvfYvUKQUAXnktdjzy9KaEej8W",
             "signed": {
               "id": "/record/zBwWX5yfKGoxN42dyykh9tRxq4CjbydSPBpNkVzLe5bmjCRib33F7AiUsRGchrTCgvjDvRVJsC89Rv7Wfk17n8sqMkEFx/identity",
               "payload": {
@@ -156,7 +156,7 @@
                 }
               },
               "next": [
-                "zBwWX6nT9Emb12f1Rxneu5RsNzeydWpBKjKeyyzrZ15CWZK1TxUEsLYh86ViLDkdXQVJRGpzhggZr3xMRF32LMHgt1Xfa"
+                "zBwWX8TNiVhRGMQXGGFgeh6N75G4aFFz5eYzo1nknUhN2GU6qazss4xP4dTRskqyH8mEdkdycPgDjWJbEyXUMciGNXNti"
               ],
               "refs": [],
               "v": 2,
@@ -165,11 +165,11 @@
                 "time": 6
               },
               "key": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
-              "sig": "304402206fdd0ac3bc87854d40a0b0852d4cbb577de483d0efb81e2486b220cad9362aa40220355116fe219e5970a005cf1ac4981b1640d37e4d0829541bfed1f0a3d4f3c82d"
+              "sig": "3045022100c1c388aa12b2e16427447718fc613a0dbaf48557c1a603736725ed537d7c62a002201d2a077dd05cabc2a2494d8db055f6e93740362c360bea3b57c92dc7a6906c35"
             }
           },
           {
-            "entry_hash": "zBwWX7oAf1DHnFTE7QYm6qkeuAeBjEU3D8JUGz3DjKoK5psbmpFBa2AZvBtb5TLMAhDEvtN3P1cbEzPx1Rufey7i9CFk7",
+            "entry_hash": "zBwWX6tqvbnCPfwsJE9QDQcRrhcsaEoqoodU9ZFzmzvU9qNgQ1LhdfT1imJQVvvCewvASvMjdXhcugGpoR1V2f3HWoroi",
             "signed": {
               "id": "/record/zBwWX5yfKGoxN42dyykh9tRxq4CjbydSPBpNkVzLe5bmjCRib33F7AiUsRGchrTCgvjDvRVJsC89Rv7Wfk17n8sqMkEFx/identity",
               "payload": {
@@ -181,7 +181,7 @@
                 }
               },
               "next": [
-                "zBwWX5fV5s75PvpNVUkMnDLLyPZa6ZjX7Bn3muUZXojLYrMMyZTZNRhdkeePDfnfNLGvUiQSh91vmHfSfoF3gHPKQG3zH"
+                "zBwWX9cGRrKnDYoRr2xiBCPgb4NavtRkLTxa329Epc1auetkzBtnbfsqboZqdyBhoE1CvfYvUKQUAXnktdjzy9KaEej8W"
               ],
               "refs": [],
               "v": 2,
@@ -190,11 +190,11 @@
                 "time": 7
               },
               "key": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
-              "sig": "3045022100dca80b042b4fe94c6877e6dacc36e55311a60eaaab567d36db89ba3b903c8b8a02205ded235986ef7fc54670a03ed7ff045be88e5a6a1bf7785060be19e619d6c6e8"
+              "sig": "3045022100f12fe8230662c485d03be064caeabda96fde941788198bf4f7134691f0eada2702207cd17c642b475c613835eb327228794b917a9c142260e1b2be676092c736a98e"
             }
           },
           {
-            "entry_hash": "zBwWX9yYbHJniPuFXdbbF2SUbXMwzr8Y5LeCCx2bd95XXerVaG48aLmv7EdPFoq8LqGSdLqHqY3TbbBKFmh5cktm6kFut",
+            "entry_hash": "zBwWX5BkN21yc4HMoi5gQDwFh2fM8aqVeiRPJgMRNPtE6mh7RnUYGdrdejhCW891pkH4AewwbnwGrNmHLKMj4Z2vsZ9QZ",
             "signed": {
               "id": "/record/zBwWX5yfKGoxN42dyykh9tRxq4CjbydSPBpNkVzLe5bmjCRib33F7AiUsRGchrTCgvjDvRVJsC89Rv7Wfk17n8sqMkEFx/identity",
               "payload": {
@@ -206,7 +206,7 @@
                 }
               },
               "next": [
-                "zBwWX7oAf1DHnFTE7QYm6qkeuAeBjEU3D8JUGz3DjKoK5psbmpFBa2AZvBtb5TLMAhDEvtN3P1cbEzPx1Rufey7i9CFk7"
+                "zBwWX6tqvbnCPfwsJE9QDQcRrhcsaEoqoodU9ZFzmzvU9qNgQ1LhdfT1imJQVvvCewvASvMjdXhcugGpoR1V2f3HWoroi"
               ],
               "refs": [],
               "v": 2,
@@ -215,11 +215,11 @@
                 "time": 8
               },
               "key": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
-              "sig": "3044022064013bdd624b427cf8915a4eeb014d3f46a47a8162baf5ffe252eab1fa3c4227022026aee968063fb4789253216f1b547fb2ffc048fb2cea01f924e5d21a225785ab"
+              "sig": "3045022100d51e3410f10a65b9302b3eeba66b60c147c36ebe031aa385cdbb46890dd3fefb0220320a68ad7762d977a14b5f711674ce370b5054b2f696d2e4cd10d5247d39d67d"
             }
           },
           {
-            "entry_hash": "zBwWX59zuffDARffT9ABnjKm5xPUgtPqQtvFbz8Ev9drgkjkymfcPaeEueMaCXpcHSF717C9hZUzYfUwtLKSv3Dxa16nk",
+            "entry_hash": "zBwWX5exqzGFvoARoWbGuSjZTKFQGUN85NDAJgnJQwW1s48hbrXDY89XuKJatdo7U3xgJqPJhynjyeR4dKRTtiBQVFAFC",
             "signed": {
               "id": "/record/zBwWX5yfKGoxN42dyykh9tRxq4CjbydSPBpNkVzLe5bmjCRib33F7AiUsRGchrTCgvjDvRVJsC89Rv7Wfk17n8sqMkEFx/identity",
               "payload": {
@@ -233,7 +233,7 @@
                 }
               },
               "next": [
-                "zBwWX9yYbHJniPuFXdbbF2SUbXMwzr8Y5LeCCx2bd95XXerVaG48aLmv7EdPFoq8LqGSdLqHqY3TbbBKFmh5cktm6kFut"
+                "zBwWX5BkN21yc4HMoi5gQDwFh2fM8aqVeiRPJgMRNPtE6mh7RnUYGdrdejhCW891pkH4AewwbnwGrNmHLKMj4Z2vsZ9QZ"
               ],
               "refs": [],
               "v": 2,
@@ -242,11 +242,11 @@
                 "time": 9
               },
               "key": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
-              "sig": "3044022016b05127ff3f1f76530f7f95aa1f757117eaed9ed04ad39604488d9af4439e9f02200463e5c2f2ae529cf3daec88e9e676e21da8668e7989aa642b2c455491a0da6c"
+              "sig": "3044022033a5e419d108d80d94f976d994758629426422a4814db505b2e4aff6553dfeb6022025820d8e34c4e97b2d27c2c00d9d666b7ed5e15d482870e8c99329265a6d8a94"
             }
           },
           {
-            "entry_hash": "zBwWX9CDL9zdEjBGKyj9XoXktTPNQSegzptAUZhajZWFGSXYQy6D91RKguCdt2rvdW9bzbP8M98C4SkZDr2YHA4kqv4eb",
+            "entry_hash": "zBwWX5qCEUpwJPjaMRRWp5u3ZS4efqFK9AdhfaswG7pPX6xpktNiyQJ1eb2gE4XCBiBiWrCokeMGaxdep8RE6UMDC9Lx4",
             "signed": {
               "id": "/record/zBwWX5yfKGoxN42dyykh9tRxq4CjbydSPBpNkVzLe5bmjCRib33F7AiUsRGchrTCgvjDvRVJsC89Rv7Wfk17n8sqMkEFx/identity",
               "payload": {
@@ -258,11 +258,11 @@
                   "timestamp": 1700000000009,
                   "name": "Test",
                   "bio": "A fixture identity.",
-                  "avatar": "bafkreiadbncfqhr7bpdxib72v44vrxtyvfnsk6yuow7quzo4jjo7iwtvbi"
+                  "avatar": "bafkreidhlrqec7hhprqr57xqvz4zf4i6llozezjzyhnjljdwbhnzvxf4fi"
                 }
               },
               "next": [
-                "zBwWX59zuffDARffT9ABnjKm5xPUgtPqQtvFbz8Ev9drgkjkymfcPaeEueMaCXpcHSF717C9hZUzYfUwtLKSv3Dxa16nk"
+                "zBwWX5exqzGFvoARoWbGuSjZTKFQGUN85NDAJgnJQwW1s48hbrXDY89XuKJatdo7U3xgJqPJhynjyeR4dKRTtiBQVFAFC"
               ],
               "refs": [],
               "v": 2,
@@ -271,7 +271,7 @@
                 "time": 10
               },
               "key": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
-              "sig": "304402205719b61ef2d71b386dca6d37c730df7c7e435f07ca7e81dfb75a61f1f99cd1700220473e3fcaf82d5f68ae0ba8d743908b1865ae21e7cf366902198127a189e3bd43"
+              "sig": "30440220353b6d323298b5fd10bdb2cbe5af8c78b4ef48cef61182337e91616bc0f6fb1a02203278a475388dd60428055e5940515f689e6451b447b1ada3146fff7d30bbf66a"
             }
           }
         ]
@@ -300,7 +300,7 @@
           },
           {
             "type": "pin",
-            "key": "ea317d7b780354af3f9a5ec60689f04b2c8accc9f71f614d07ebbb3ae32b27a3",
+            "key": "df0fb4b497498af83f17eb0a203514ed50a6c7b22074922df6ad7b36490b326e",
             "state": "PUT"
           },
           {
@@ -326,21 +326,21 @@
     {
       "name": "pin key: canonical form of a base58btc audio cid",
       "inputs": {
-        "cid": "zb2rhWrAP3dch4trZWGArAEEN8mqFPhsQ2Jojbedxdq8MtCgH"
+        "cid": "zb2rhdbktDmX3nRxMzU1aman9dqYXpvDwgii4QZzC2QFyYwn9"
       },
       "expected": {
-        "canonical_cid": "bafkreiadbncfqhr7bpdxib72v44vrxtyvfnsk6yuow7quzo4jjo7iwtvbi",
-        "pin_key": "ea317d7b780354af3f9a5ec60689f04b2c8accc9f71f614d07ebbb3ae32b27a3"
+        "canonical_cid": "bafkreidhlrqec7hhprqr57xqvz4zf4i6llozezjzyhnjljdwbhnzvxf4fi",
+        "pin_key": "df0fb4b497498af83f17eb0a203514ed50a6c7b22074922df6ad7b36490b326e"
       }
     },
     {
       "name": "pin key: canonical form of a canonical cid",
       "inputs": {
-        "cid": "bafkreiadbncfqhr7bpdxib72v44vrxtyvfnsk6yuow7quzo4jjo7iwtvbi"
+        "cid": "bafkreidhlrqec7hhprqr57xqvz4zf4i6llozezjzyhnjljdwbhnzvxf4fi"
       },
       "expected": {
-        "canonical_cid": "bafkreiadbncfqhr7bpdxib72v44vrxtyvfnsk6yuow7quzo4jjo7iwtvbi",
-        "pin_key": "ea317d7b780354af3f9a5ec60689f04b2c8accc9f71f614d07ebbb3ae32b27a3"
+        "canonical_cid": "bafkreidhlrqec7hhprqr57xqvz4zf4i6llozezjzyhnjljdwbhnzvxf4fi",
+        "pin_key": "df0fb4b497498af83f17eb0a203514ed50a6c7b22074922df6ad7b36490b326e"
       }
     },
     {
@@ -348,12 +348,12 @@
       "inputs": {
         "payload": {
           "op": "PUT",
-          "key": "7a9c040abc890811f030929bb31c9d558b56fd32922178412e4adaf092cddb33",
+          "key": "4c71b4ccd9d2bf494c7eca6e4ce953889bec13ea09ee246648fdcabe39b44d80",
           "value": {
             "type": "pin",
             "v": 1,
             "timestamp": 1700000000000,
-            "cid": "zb2rhWrAP3dch4trZWGArAEEN8mqFPhsQ2Jojbedxdq8MtCgH"
+            "cid": "zb2rhdbktDmX3nRxMzU1aman9dqYXpvDwgii4QZzC2QFyYwn9"
           }
         }
       },

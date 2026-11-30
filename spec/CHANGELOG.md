@@ -1,5 +1,12 @@
 # Record Protocol Specification — Changelog
 
+## v2.2.4 — 2026-11-30
+
+Toolchain pin and vector change, no protocol or API change, per task user:task/record-node/move-record-node-ingest-toolchain-off-ffmpeg-7-1-1.md.
+
+- **Ingest toolchain (§6.1.5, §6.2.4).** The pinned toolchain moves from ffmpeg 7.1.1 and fpcalc 1.5.1 to ffmpeg 9.1 and fpcalc 1.6.2, which clear the critical ffmpeg CVEs and the FFmpeg 4.4.1 that fpcalc 1.5.1 bundles. A node on the old pins disagrees with one on the new pins about `content.hash` for some lossy containers, since ffmpeg 9.1 tag-strips mp3, ogg, opus and m4a to different bytes. Fingerprints, and so track ids, are unchanged on every input measured.
+- **F7 vectors.** The chirp fixture is regenerated on ffmpeg 9.1, whose FLAC encoder writes 207468 bytes for the same flags. Its fingerprint and track id are unchanged. Its source hash, tag-stripped hash and audio CID move, and F10 and F13 cases that reuse the audio CID move with it.
+
 ## v2.2.3 — 2026-11-30
 
 New vector cases, no protocol, API or node requirement change, per task user:task/record/improve-record-conformance-suite-quality.md.

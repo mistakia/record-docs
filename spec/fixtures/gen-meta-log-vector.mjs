@@ -42,7 +42,7 @@ const SECOND_LIBRARY = derive_library_address(K, 'recordstore', 'q4ht7nxk2mzv6wr
 // §4.8.2 canonical pin form: CIDv1, base32. The §6.2.4 audio CID, stored
 // in content.hash as base58btc, is the same CID.
 const canonical_cid = (s) => CID.parse(s, s.startsWith('z') ? base58btc : undefined).toV1().toString(base32)
-const AUDIO_CID = canonical_cid('zb2rhWrAP3dch4trZWGArAEEN8mqFPhsQ2Jojbedxdq8MtCgH')
+const AUDIO_CID = canonical_cid('zb2rhdbktDmX3nRxMzU1aman9dqYXpvDwgii4QZzC2QFyYwn9')
 const T0 = 1700000000000
 
 const operations = [
@@ -121,7 +121,7 @@ const well_formed = ({ op, key, value }) => {
     default: return true
   }
 }
-const base58_pin = 'zb2rhWrAP3dch4trZWGArAEEN8mqFPhsQ2Jojbedxdq8MtCgH'
+const base58_pin = 'zb2rhdbktDmX3nRxMzU1aman9dqYXpvDwgii4QZzC2QFyYwn9'
 const malformed = [
   ['pin whose cid is not canonical', { op: 'PUT', key: sha256_hex(base58_pin), value: { type: 'pin', v: 1, timestamp: T0, cid: base58_pin } }],
   ['link whose alias exceeds 128 bytes', { op: 'PUT', key: sha256_hex(FRIEND_LIBRARY), value: { type: 'link', v: 1, timestamp: T0, address: FRIEND_LIBRARY, alias: 'x'.repeat(129) } }],
@@ -148,7 +148,7 @@ const checks = [
   ['every entry decodes back to its signed object', entries.every((e) => compute_cid(decode(e.bytes)) === e.hash)],
   ['records are inline: no envelope content CID', entries.every((e) => !('content' in e.signed.payload.value))],
   ['every chained record is well formed', entries.every((e) => well_formed(e.signed.payload))],
-  ['pin cid equals the §6.2.4 base32 form', AUDIO_CID === 'bafkreiadbncfqhr7bpdxib72v44vrxtyvfnsk6yuow7quzo4jjo7iwtvbi'],
+  ['pin cid equals the §6.2.4 base32 form', AUDIO_CID === 'bafkreidhlrqec7hhprqr57xqvz4zf4i6llozezjzyhnjljdwbhnzvxf4fi'],
   ['the canonical form of the canonical pin cid is itself', canonical_cid(AUDIO_CID) === AUDIO_CID],
   ['own library record is a current PUT', state('library', sha256_hex(OWN_LIBRARY)) === 'PUT'],
   ['friend link is unlinked by the later DEL', state('link', sha256_hex(FRIEND_LIBRARY)) === 'DEL'],
