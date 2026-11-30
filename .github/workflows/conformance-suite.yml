@@ -3,7 +3,8 @@ name: Conformance suite
 # Two checks on every change to the spec, its fixtures or the suite:
 # - vectors: every generator reruns clean and rewrites its JSON byte for byte.
 # - node: the black-box suite in conformance/ passes against the reference
-#   TypeScript node at the commit pinned below.
+#   TypeScript node at the commit pinned below, and every vector file agrees
+#   with that node's own functions (conformance/crosscheck/).
 
 on:
   push:
@@ -110,3 +111,8 @@ jobs:
       - name: Run the conformance suite
         working-directory: conformance
         run: npm test
+
+      - name: Cross-check every vector file against the reference node
+        env:
+          RECORD_NODE_DIR: ${{ github.workspace }}/record-node
+        run: node conformance/crosscheck/crosscheck-vectors.mjs
