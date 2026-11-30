@@ -6,7 +6,7 @@ Every static `test(` / `it(` case in record-node's `test/conformance/*.test.ts` 
 - **vector**: a case in a JSON file under `spec/fixtures/vectors/`, named by a short case name, which each implementation's own tests read. `entry-acceptance-vector.json` (F13) carries every receive-side verdict on a crafted entry; the `vectors.test.ts` fixture self-checks map to the vector file whose generator self-checks them.
 - **dropped**: no black-box or vector form, with the reason. A case needing a raw libp2p peer moves to the follow-up `build-record-wire-level-conformance-peer`.
 
-Counts: 59 runner, 133 vector, 50 dropped. Line numbers are record-node's at the time of mapping; `capabilities.test.ts:62` is one static case that expands at runtime to one test per F10 verdict label.
+Counts: 64 runner, 133 vector, 45 dropped. Line numbers are record-node's at the time of mapping; `capabilities.test.ts:62` is one static case that expands at runtime to one test per F10 verdict label.
 
 Import failure cases assert an `import:error` event and no new track, and also the error code for the two failures chapter 7 names one for: `DEGENERATE_FINGERPRINT` and `TRACK_ID_COLLISION` (§6.4.1). Wall-clock rules become liveness checks where two nodes show the effect.
 
@@ -159,9 +159,9 @@ Import failure cases assert an `import:error` event and no new track, and also t
 | 25 | §2.10 [MUST] tracks with the same sha256(fingerprint) are the same track | runner | `content-processing-conformance.test.mjs`: §2.10 [MUST] the chirp and a tagged copy list as one track |
 | 34 | §2.10 [MUST] the fingerprint is the same regardless of tags, artwork, or container framing | runner | `content-processing-conformance.test.mjs`: §2.10 [MUST] copies with different titles and covers import to the F7 track id |
 | 45 | §2.10 [MUST] tag-stripped blobs are byte-identical for the same source audio, so content.hash is stable across peers | runner | `content-processing-conformance.test.mjs`: §2.10 [MUST] two nodes importing the chirp and a covered copy hold the same audio_cid |
-| 62 | §2.10 [MUST] duplicate_key is (library_address, envelope.id, envelope.content) | dropped | internal-only: oplog entry count behind a local append guard |
+| 62 | §2.10 [MUST] duplicate_key is (library_address, envelope.id, envelope.content) | runner | `content-processing-conformance.test.mjs`: §2.10 [MUST] adopting a track into a second own library appends one entry there and leaves the first library unchanged |
 | 77 | §2.10 [MUST] labelling a track never rewrites its envelope, so it is never a duplicate | runner | `content-processing-conformance.test.mjs`: §2.10 [MUST] labelling a track leaves its content_cid unchanged |
-| 86 | §2.10 [MUST] a rejected duplicate PUT is not appended to the oplog | runner | `content-processing-conformance.test.mjs`: §2.10 [MUST] re-importing the same file adds no track and leaves its content_cid unchanged |
+| 86 | §2.10 [MUST] a rejected duplicate PUT is not appended to the oplog | runner | `content-processing-conformance.test.mjs`: §2.10 [MUST] re-importing or re-adopting the same content appends nothing: the same track, content_cid, heads and length, and no track:added or library:replicated event |
 | 94 | §2.10 [check] a PUT whose duplicate_key equals a live entry is rejected with an identifiable error | dropped | internal-only: error code of a local append guard |
 
 ## degenerate-fingerprint.test.ts
@@ -195,8 +195,8 @@ Import failure cases assert an `import:error` event and no new track, and also t
 | 33 | §7 GET /audio/{cid} [MUST] answers a byte range 206 with Content-Range, and an unsatisfiable one 416 | runner | `content-processing-conformance.test.mjs`: §7 GET /audio/{cid} [MUST] answers a byte range 206 with Content-Range, and an unsatisfiable one 416 |
 | 45 | §7 PUT /identity/profile [MUST] rejects an avatar that is not a CID (§4.8.2) | runner | `http-api-conformance.test.mjs`: §7 PUT /identity/profile [MUST] rejects an avatar that is not a CID (§4.8.2) |
 | 58 | §7 POST /libraries/{address}/about [MUST] takes a name only (§2.6) | runner | `http-api-conformance.test.mjs`: §7 POST /libraries/{address}/about [MUST] takes a name only (§2.6) |
-| 63 | §7 ResolverEntry [MUST] (extractor, id) uniquely identifies a source pointer (§2.4.2) | dropped | URL ingest: GET /resolve needs yt-dlp and a public URL |
-| 78 | §7 ResolverEntry [MUST] a streaming url is never persisted (§2.4.2) | dropped | URL ingest: GET /resolve needs yt-dlp and a public URL |
+| 63 | §7 ResolverEntry [MUST] (extractor, id) uniquely identifies a source pointer (§2.4.2) | runner | `http-api-conformance.test.mjs`: [node contract] GET /resolve through a ytdlp_path yt-dlp gives two spellings of one source the same (extractor, id), and refuses a record with no id (§2.4.2) |
+| 78 | §7 ResolverEntry [MUST] a streaming url is never persisted (§2.4.2) | runner | `http-api-conformance.test.mjs`: [node contract] GET /resolve through a ytdlp_path yt-dlp answers extractor and id and never the streaming url or http_headers (§2.4.2) |
 
 ## id-derivation.test.ts
 
@@ -280,8 +280,8 @@ Import failure cases assert an `import:error` event and no new track, and also t
 
 | Line | Case | Disposition | Destination |
 |---|---|---|---|
-| 61 | §5.2 [MUST] the peer bootstraps from any one discovery mechanism alone | runner | `replication-conformance.test.mjs`: §5.2 [MUST] a node configured with only the other node's bootstrap address connects to it (GET /peers) |
-| 93 | §5.2 [MUST] content-network native discovery is supported | dropped | needs a raw libp2p peer: DHT peer routing (follow-up `build-record-wire-level-conformance-peer`) |
+| 61 | §5.2 [MUST] the peer bootstraps from any one discovery mechanism alone | runner | `replication-conformance.test.mjs`: §5.2 [MUST] a node configured with only the other node's bootstrap address connects to it (GET /peers) — the mDNS half is not covered: the mDNS service tag is fixed, multicast leaves loopback, and every Record node shares one swarm key, so a test node could pair with a LAN node; mDNS is optional under §5.2 |
+| 93 | §5.2 [MUST] content-network native discovery is supported | runner | `replication-conformance.test.mjs`: §5.2 [MUST] with the DHT on, a node bootstrapped from one peer comes to list a third node bootstrapped from that same peer (GET /peers) |
 | 111 | §5.3.1 [MUST] peers publish and subscribe to topic RECORD, bytes 52 45 43 4f 52 44 | dropped | needs a raw libp2p peer: RECORD pubsub observer (follow-up `build-record-wire-level-conformance-peer`) |
 | 127 | §5.3.1 [MUST] a library topic too long for the pubsub runtime surfaces an error instead of truncating or hashing | dropped | internal-only: in-memory topic length limit |
 | 150 | §5.3.2 [vector] F6 the announcement carries the signed About and profile entries, as signed | vector | `network-message-vector.json`: `announcement` |
@@ -300,7 +300,7 @@ Import failure cases assert an `import:error` event and no new track, and also t
 | 93 | §5.4.3 [MUST] concurrent heads messages for one library end in a state equal to some sequential merge order | vector | `entry-acceptance-vector.json`: `concurrent-branches-any-order` |
 | 109 | §5.4.3 [MUST] parallelised merges uphold the §4.5 invariants | dropped | internal-only: merge concurrency |
 | 129 | §5.4.4 [MUST] replication pauses for one library without closing its log | runner | `replication-conformance.test.mjs`: §5.4.4 [MUST] a disconnected library stays listed with its tracks, takes no entries while paused (best-effort: checked after two sentinel round-trips) and catches up on connect |
-| 148 | §5.4.4 [MUST] pause stops heads publishing and new fetch tasks while in-flight fetches finish or time out | dropped | internal-only: timer and fetch log |
+| 148 | §5.4.4 [MUST] pause stops heads publishing and new fetch tasks while in-flight fetches finish or time out | runner | `replication-conformance.test.mjs`: §5.4.4 [MUST] an entry written on a node to a library it has disconnected reaches the library's writer only after connect (best-effort: checked after two sentinel round-trips) |
 | 182 | §5.4.4 [MUST] entries in flight at pause are recorded as unresolved | dropped | internal-only: traversal unresolved set |
 | 193 | §5.4.4 [MUST] resume re-enters traversal for unresolved entries before publishing heads | dropped | internal-only: fetch and publish order |
 | 218 | §5.4.4 [MUST] resume does not re-fetch entries that already landed | dropped | internal-only: fetch log |
@@ -378,20 +378,20 @@ Import failure cases assert an `import:error` event and no new track, and also t
 | content-cid.test.ts | 0 | 5 | 0 | 5 |
 | content-processing.test.ts | 27 | 2 | 2 | 31 |
 | data-model.test.ts | 7 | 21 | 1 | 29 |
-| dedup.test.ts | 5 | 0 | 2 | 7 |
+| dedup.test.ts | 6 | 0 | 1 | 7 |
 | degenerate-fingerprint.test.ts | 0 | 4 | 0 | 4 |
 | heads-exchange.test.ts | 2 | 3 | 5 | 10 |
-| http-api.test.ts | 3 | 0 | 2 | 5 |
+| http-api.test.ts | 5 | 0 | 0 | 5 |
 | id-derivation.test.ts | 0 | 7 | 0 | 7 |
 | identity-and-access.test.ts | 3 | 6 | 1 | 10 |
 | identity-library.test.ts | 0 | 7 | 0 | 7 |
 | label-vector.test.ts | 0 | 4 | 0 | 4 |
 | library-structure.test.ts | 1 | 1 | 6 | 8 |
 | merge-ordering.test.ts | 0 | 12 | 0 | 12 |
-| network-protocol.test.ts | 2 | 4 | 5 | 11 |
-| replication.test.ts | 3 | 1 | 8 | 12 |
+| network-protocol.test.ts | 3 | 4 | 4 | 11 |
+| replication.test.ts | 4 | 1 | 7 | 12 |
 | signing-vector.test.ts | 1 | 10 | 0 | 11 |
 | size-bounds.test.ts | 1 | 3 | 1 | 5 |
 | traversal-bounds.test.ts | 0 | 2 | 9 | 11 |
 | vectors.test.ts | 0 | 11 | 0 | 11 |
-| **all 23 files** | **59** | **133** | **50** | **242** |
+| **all 23 files** | **64** | **133** | **45** | **242** |

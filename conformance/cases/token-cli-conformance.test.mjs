@@ -6,8 +6,9 @@
 // `network: false`.
 
 import assert from 'node:assert/strict'
-import { readFile, readdir } from 'node:fs/promises'
-import { join } from 'node:path'
+import { createHash } from 'node:crypto'
+import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises'
+import { join, relative, sep } from 'node:path'
 import { after, before, describe, test } from 'node:test'
 import { setTimeout as delay } from 'node:timers/promises'
 
@@ -221,6 +222,71 @@ describe('§8.7.3 token CLI beside a node with a remote listener', () => {
       const result = await run_node_command(['--port', String(await find_free_port()), '--data-dir', await create_temporary_directory('data'), ...flags])
       assert.equal(result.exit_code, 1, `${flags.join(' ')}: ${result.stderr}`)
     }
+  })
+})
+
+// Every regular file under `directory` with a digest of its bytes, keyed by
+// relative path. Lock files come and go with each command, so they are left out.
+const file_digests = async (directory) => {
+  const digests = new Map()
+  for (const entry of await readdir(directory, { recursive: true, withFileTypes: true })) {
+    if (!entry.isFile()) continue
+    const path = join(entry.parentPath, entry.name)
+    const relative_path = relative(directory, path)
+    if (relative_path.split(sep).some((part) => part.includes('.lock'))) continue
+    digests.set(relative_path, createHash('sha256').update(await readFile(path)).digest('hex'))
+  }
+  return digests
+}
+
+// Requests until one answers `wanted` or the bound runs out; every status
+// seen is returned, so a case can also assert one never appeared.
+const statuses_until = async (request, wanted) => {
+  const seen = []
+  const started = performance.now()
+  for (;;) {
+    seen.push((await request()).status)
+    if (seen.at(-1) === wanted || performance.now() - started >= LIVENESS_BOUND_MS) return seen
+    await delay(100)
+  }
+}
+
+describe('§8.7.3 a token store the node cannot read', () => {
+  test('§8.7.3 [MUST] a node that cannot read its token store answers 503, never 401, on the remote listener with or without a token, and recovers without a restart', async () => {
+    // The store is wherever `token issue` writes: the one file the command
+    // adds or changes in a data directory no node has started in.
+    const data_directory = await create_temporary_directory('data')
+    const before_issue = await file_digests(data_directory)
+    const token = await issue_token(data_directory, 'store-case')
+    const after_issue = await file_digests(data_directory)
+    const changed = [...after_issue.keys()].filter((path) => after_issue.get(path) !== before_issue.get(path))
+    assert.equal(changed.length, 1, `token issue changed ${JSON.stringify(changed)}, not exactly one file`)
+    const store_path = join(data_directory, changed[0])
+
+    const remote_port = await find_free_port()
+    const config = await write_config_file({ network: false, remote_listener: { host: '127.0.0.1', port: remote_port } })
+    const node = await start_node({ config, data_directory })
+    const remote = create_api_client({ base_url: `http://127.0.0.1:${remote_port}/api` })
+    const with_token = async () => await remote.request('GET', '/settings', {}, { token })
+    const without_token = async () => await remote.request('GET', '/settings')
+    assert.equal((await with_token()).status, 200)
+
+    // A directory where the store was: present, but not readable as a store.
+    const store_bytes = await readFile(store_path)
+    await rm(store_path)
+    await mkdir(store_path)
+    const seen = await statuses_until(with_token, 503)
+    assert.ok(!seen.includes(401), `a token request got 401 while the store was unreadable: ${seen.join(', ')}`)
+    assert.equal(seen.at(-1), 503, `a token request never got 503: ${seen.join(', ')}`)
+    assert.equal((await with_token()).status, 503)
+    assert.equal((await without_token()).status, 503)
+
+    await rm(store_path, { recursive: true })
+    await writeFile(store_path, store_bytes)
+    const restored = await statuses_until(with_token, 200)
+    assert.equal(restored.at(-1), 200, `the token did not authenticate again after the store came back: ${restored.join(', ')}`)
+    assert.equal((await without_token()).status, 401)
+    assert.equal((await node.stop()).exit_code, 0, node.describe())
   })
 })
 

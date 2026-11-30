@@ -31,13 +31,13 @@ CI runs the suite against a pinned record-node commit in `../.github/workflows/c
 
 Cases are titled by the spec clause they check (`§8.4.6 [MUST] ...`). A case titled `[node contract]` checks record-node's contract below, not a spec clause: config keys and their effects, CLI syntax, output and exit statuses, and how a node that runs fpcalc through `fpcalc_path` calls it (§6.1.1 also allows an equivalent library binding). A different implementation can fail those and still meet the spec. A title marked best-effort checks that something does not happen, after two sentinel round-trips rather than a fixed wait. Rules the binary does not expose (canonical encoding, signing, capability verdicts, receive-side entry acceptance) are JSON vectors in `../spec/fixtures/vectors/`, which an implementation's own tests read.
 
-Not checked: §8.7.3's rule that a node which cannot read its token store answers 503 rather than 401. Making the store unreadable needs the implementation's store location, which the spec leaves open.
-
 ## The node contract
 
 The spec fixes only `--port` and `--data-dir` (§8.4.2). The suite also relies on the following, which canonical, the VPS relay and the desktop application all depend on:
 
 - `--config <file>`, a JSON object with record-node's key set: top-level keys, peer keys and the `network` object. An unknown key at any level fails the start with exit status 1. The suite keeps nodes off the public network with `"network": false` or a loopback network config (public mode, `listen` on `/ip4/127.0.0.1/tcp/0`, an explicit `bootstrap`, and mDNS, DHT, UPnP, mainline rendezvous and relay server off).
+- `ytdlp_path`, a top-level config key naming the yt-dlp executable the node runs for `GET /resolve`. The node calls it with yt-dlp's arguments, the URL last, and reads one JSON record per stdout line. The resolve cases hand it a fake that answers fixed records for public IP-literal URLs, so no network is reached.
+- `"dht": true` in the `network` object turns on the content network's DHT, through which a node bootstrapped from one peer discovers other peers. The discovery case runs three loopback nodes with it on; every other case keeps it off.
 - Exit statuses: 0 after SIGTERM, 75 on a held data-directory lock (§8.4.6), 1 on any other start failure.
 - `token issue --label <label> [--manages <address>] [--connect-uri]`, `token list` and `token revoke <id>`, each with `--data-dir`. `issue` prints only the token, or the connect URI, on stdout.
 - `GET /api/network-census` when `census` is on. It is implementation-only and outside chapter 7.

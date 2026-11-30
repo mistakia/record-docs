@@ -8,11 +8,12 @@
 
 import assert from 'node:assert/strict'
 import { openAsBlob } from 'node:fs'
+import { join } from 'node:path'
 import { after, before, describe, test } from 'node:test'
 import { setTimeout as delay } from 'node:timers/promises'
 
 import { create_api_client } from '../harness/conformance-api-client.mjs'
-import { F7_CHIRP_PATH, locate_ingest_toolchain } from '../harness/conformance-ingest-toolchain.mjs'
+import { F7_CHIRP_PATH, derive_audio_input, locate_ingest_toolchain } from '../harness/conformance-ingest-toolchain.mjs'
 import { dial_address_of, start_loopback_node, wait_for_connected_peer } from '../harness/conformance-loopback-network.mjs'
 import { create_temporary_directory, stop_every_node } from '../harness/conformance-node-process.mjs'
 
@@ -136,9 +137,10 @@ const rename = async (client, address, name) => {
 const tracks_in = async (client, address) =>
   expect_status(await client.request('GET', '/tracks', {}, { query: { library_addresses: address } }), 200, 'GET /tracks').items
 
-// Imports one audio file into a library on the writer and returns its
+// Imports one audio file into a library on the writer and returns the new
 // track once the writer lists it; an import:error fails at once.
 const import_track = async (client, library_address, path) => {
+  const earlier = new Set((await tracks_in(client, library_address)).map((item) => item.id))
   const socket = await client.open_event_socket()
   try {
     const form = new FormData()
@@ -149,9 +151,9 @@ const import_track = async (client, library_address, path) => {
     const failed = socket.wait_for_event('import:error', { matches: (payload) => payload?.import_id === import_id, timeout_ms: LIVENESS_BOUND_MS * 2 })
       .then((event) => { throw new Error(`import ${import_id} failed: ${JSON.stringify(event.payload)}`) }, () => undefined)
     const listed = eventually(`the writer listing the import ${import_id}`, async () => await tracks_in(client, library_address),
-      (items) => items.length > 0)
+      (items) => items.some((item) => !earlier.has(item.id)))
     const items = await Promise.race([listed, failed])
-    return items[0]
+    return items.find((item) => !earlier.has(item.id))
   } finally {
     await socket.close()
   }
@@ -170,6 +172,17 @@ const two_sentinel_round_trips = async (reader, writer, address, write_sentinel,
 
 const audio_bytes = async (client, cid, headers = {}) =>
   await client.request('GET', '/audio/{cid}', { cid }, { headers, response_type: 'bytes' })
+
+// The /api/ws events that report fetches, merges or index changes for a
+// library: none may name a paused library until it connects again.
+const REPLICATION_EVENT_TYPES = new Set(['library:replicate-progress', 'library:replicated', 'library:index-updated', 'track:added'])
+
+const replication_events_for = (socket, address) =>
+  socket.events.filter((event) => REPLICATION_EVENT_TYPES.has(event.type) && event.payload?.library_address === address)
+
+const wait_until_disconnected = async (client, address) =>
+  await eventually('the library reported disconnected', async () => await listed_library(client, address),
+    (library) => library?.connected === false)
 
 describe('§5 two linked nodes', () => {
   let toolchain
@@ -270,28 +283,69 @@ describe('§5 two linked nodes', () => {
   test('§5.4.4 [MUST] a disconnected library stays listed with its tracks, takes no entries while paused (best-effort: checked after two sentinel round-trips) and catches up on connect', async () => {
     const before_pause = (await listed_library(reader.client, own.recordstore)).heads
     expect_status(await reader.client.request('POST', '/libraries/{address}/disconnect', { address: own.recordstore }), 202, 'POST /libraries/{address}/disconnect')
-    const paused = await eventually('the library reported disconnected', async () => await listed_library(reader.client, own.recordstore),
-      (library) => library?.connected === false)
+    const paused = await wait_until_disconnected(reader.client, own.recordstore)
     assert.equal(paused.is_linked, true)
     assert.equal(paused.track_count, 1)
     assert.ok((await tracks_in(reader.client, own.recordstore)).some((item) => item.id === track.id))
 
     // A write to the paused library, then two to a still-connected library
-    // as sentinels: once both land, the paused one must not have.
-    const name = 'Renamed While Paused'
-    await rename(writer.client, own.recordstore, name)
-    await two_sentinel_round_trips(reader.client, writer.client, own.listens, async () => {
-      expect_status(await writer.client.request('POST', '/listens', {}, { json: { track_id: track.id, library_address: own.recordstore } }), 200, 'POST /listens')
-    }, 'the sentinel listen reaching the reader')
-    const still_paused = await listed_library(reader.client, own.recordstore)
-    assert.ok(same_heads(still_paused.heads, before_pause), 'the paused library took new entries')
-    assert.equal(still_paused.connected, false)
+    // as sentinels: once both land, the paused one must not have, and no
+    // fetch, merge or index event may have named it.
+    const events = await reader.client.open_event_socket()
+    try {
+      const name = 'Renamed While Paused'
+      await rename(writer.client, own.recordstore, name)
+      await two_sentinel_round_trips(reader.client, writer.client, own.listens, async () => {
+        expect_status(await writer.client.request('POST', '/listens', {}, { json: { track_id: track.id, library_address: own.recordstore } }), 200, 'POST /listens')
+      }, 'the sentinel listen reaching the reader')
+      const still_paused = await listed_library(reader.client, own.recordstore)
+      assert.ok(same_heads(still_paused.heads, before_pause), 'the paused library took new entries')
+      assert.equal(still_paused.connected, false)
+      assert.deepEqual(replication_events_for(events, own.recordstore), [], 'the paused library reported fetch, merge or index activity')
+
+      expect_status(await reader.client.request('POST', '/libraries/{address}/connect', { address: own.recordstore }), 202, 'POST /libraries/{address}/connect')
+      await events.wait_for_event('library:replicated', { matches: (payload) => payload?.library_address === own.recordstore, timeout_ms: LIVENESS_BOUND_MS })
+      const resumed = await wait_for_matching_heads(reader.client, writer.client, own.recordstore, 'the resumed library catching up')
+      assert.equal(resumed.connected, true)
+      const about = expect_status(await reader.client.request('GET', '/libraries/{address}/about', { address: own.recordstore }), 200, 'GET /libraries/{address}/about')
+      assert.equal(about.name, name)
+    } finally {
+      await events.close()
+    }
+  })
+
+  test('§5.4.4 [MUST] an entry written on a node to a library it has disconnected reaches the library\'s writer only after connect (best-effort: checked after two sentinel round-trips)', async () => {
+    // The writer grants the reader's key update_about, and links the
+    // reader's own library, whose entries serve as sentinels in the
+    // reader-to-writer direction.
+    const reader_own = await own_libraries_of(reader.client)
+    const capability = expect_status(await writer.client.request('POST', '/libraries/{address}/capabilities', { address: own.recordstore },
+      { json: { grantee: { type: 'key', key: reader_own.public_key }, actions: ['library.update_about'] } }), 201, 'POST /libraries/{address}/capabilities')
+    await wait_for_matching_heads(reader.client, writer.client, own.recordstore, 'the capability reaching the reader')
+    await rename(reader.client, reader_own.recordstore, 'Reader Library')
+    await link(writer.client, reader_own.recordstore)
+    await wait_for_matching_heads(writer.client, reader.client, reader_own.recordstore, 'the reader\'s own library reaching the writer')
+
+    expect_status(await reader.client.request('POST', '/libraries/{address}/disconnect', { address: own.recordstore }), 202, 'POST /libraries/{address}/disconnect')
+    await wait_until_disconnected(reader.client, own.recordstore)
+    const writer_heads_before = await writer_heads(writer.client, own.recordstore)
+
+    const name = 'Renamed By Grantee While Paused'
+    const about = expect_status(await reader.client.request('POST', '/libraries/{address}/about', { address: own.recordstore },
+      { json: { name, capability_id: capability.capability_id } }), 200, 'the grantee\'s POST /libraries/{address}/about')
+    assert.equal(about.name, name)
+    const reader_heads = (await listed_library(reader.client, own.recordstore)).heads
+    assert.ok(!same_heads(reader_heads, writer_heads_before), 'the paused library did not take the local write')
+
+    await two_sentinel_round_trips(writer.client, reader.client, reader_own.recordstore, async (round) => {
+      await rename(reader.client, reader_own.recordstore, `Reader Sentinel ${round}`)
+    }, 'the reader\'s sentinel entry reaching the writer')
+    assert.ok(same_heads(await writer_heads(writer.client, own.recordstore), writer_heads_before), 'the writer took an entry the paused node wrote')
 
     expect_status(await reader.client.request('POST', '/libraries/{address}/connect', { address: own.recordstore }), 202, 'POST /libraries/{address}/connect')
-    const resumed = await wait_for_matching_heads(reader.client, writer.client, own.recordstore, 'the resumed library catching up')
-    assert.equal(resumed.connected, true)
-    const about = expect_status(await reader.client.request('GET', '/libraries/{address}/about', { address: own.recordstore }), 200, 'GET /libraries/{address}/about')
-    assert.equal(about.name, name)
+    await wait_for_matching_heads(writer.client, reader.client, own.recordstore, 'the paused node\'s entry reaching the writer after connect')
+    const on_writer = expect_status(await writer.client.request('GET', '/libraries/{address}/about', { address: own.recordstore }), 200, 'GET /libraries/{address}/about')
+    assert.equal(on_writer.name, name)
   })
 
   // The two §5.4.5 cases share one stop-and-restart of the writer: the
@@ -420,15 +474,55 @@ describe('§5.3 a writer with announce off', () => {
   })
 })
 
+describe('§5.2 content-network discovery', () => {
+  test('§5.2 [MUST] with the DHT on, a node bootstrapped from one peer comes to list a third node bootstrapped from that same peer (GET /peers)', async () => {
+    // B and C know only A's address; B can learn of C only by discovery.
+    const first = await start_loopback_node({ network: { dht: true } })
+    try {
+      const first_client = create_api_client({ base_url: first.base_url })
+      const { peer_id: first_peer_id, address } = await dial_address_of(first_client)
+      const start_bootstrapped = async () => {
+        const node = await start_loopback_node({ network: { dht: true, bootstrap: [address] } })
+        const client = create_api_client({ base_url: node.base_url })
+        await wait_for_connected_peer(client, first_peer_id, { timeout_ms: LIVENESS_BOUND_MS })
+        return { node, client, peer_id: await peer_id_of(client) }
+      }
+      const second = await start_bootstrapped()
+      const third = await start_bootstrapped()
+      try {
+        await eventually('the second node listing the third in GET /peers',
+          async () => expect_status(await second.client.request('GET', '/peers'), 200, 'GET /peers'),
+          (peers) => peers.some((peer) => peer.peer_id === third.peer_id))
+      } finally {
+        await third.node.stop()
+        await second.node.stop()
+      }
+    } finally {
+      await first.stop()
+    }
+  })
+})
+
 describe('§4.6.1 a library under the index_only replication policy', () => {
   let writer
   let reader
-  let own
+  let index_only_address
+  let full_address
+  const inputs = {}
 
   before(async () => {
     const toolchain = await locate_ingest_toolchain()
+    // Three inputs with distinct audio, so each track has its own audio CID:
+    // the index_only track's, and one per full-library sentinel.
+    const directory = await create_temporary_directory('index-only-inputs')
+    inputs.index_only = await derive_audio_input({ ffmpeg_path: toolchain.ffmpeg_path, output_path: join(directory, 'reversed.flac'), ffmpeg_arguments: ['-af', 'areverse', '-c:a', 'flac'] })
+    inputs.full = [
+      F7_CHIRP_PATH,
+      await derive_audio_input({ ffmpeg_path: toolchain.ffmpeg_path, output_path: join(directory, 'chirp-then-reversed.flac'), ffmpeg_arguments: ['-filter_complex', '[0:a]asplit[a][b];[b]areverse[r];[a][r]concat=n=2:v=0:a=1', '-c:a', 'flac'] })
+    ]
     writer = await start_writer({ config: { ...toolchain } })
-    own = await own_libraries_of(writer.client)
+    index_only_address = (await own_libraries_of(writer.client)).recordstore
+    full_address = expect_status(await writer.client.request('POST', '/identity/libraries', {}, { json: { name: 'Conformance Full Library' } }), 201, 'POST /identity/libraries').address
     reader = await start_reader_of(writer)
   })
 
@@ -440,21 +534,27 @@ describe('§4.6.1 a library under the index_only replication policy', () => {
   test('§4.6.1 [MUST] a track\'s audio is not fetched proactively under index_only (best-effort: checked after two sentinel round-trips) and is fetched on a range request', async () => {
     // Linked and set to index_only before the track exists, so no full-mode
     // fetch can have run for it.
-    await link(reader.client, own.recordstore)
-    const policy = expect_status(await reader.client.request('PUT', '/libraries/{address}/replication-policy', { address: own.recordstore }, { json: { mode: 'index_only' } }), 200, 'PUT /libraries/{address}/replication-policy')
+    await link(reader.client, index_only_address)
+    const policy = expect_status(await reader.client.request('PUT', '/libraries/{address}/replication-policy', { address: index_only_address }, { json: { mode: 'index_only' } }), 200, 'PUT /libraries/{address}/replication-policy')
     assert.equal(policy.mode, 'index_only')
     assert.equal(policy.filter, null)
     assert.equal(policy.connected, true)
-    const stored = expect_status(await reader.client.request('GET', '/libraries/{address}/replication-policy', { address: own.recordstore }), 200, 'GET /libraries/{address}/replication-policy')
+    const stored = expect_status(await reader.client.request('GET', '/libraries/{address}/replication-policy', { address: index_only_address }), 200, 'GET /libraries/{address}/replication-policy')
     assert.equal(stored.mode, 'index_only')
+    await link(reader.client, full_address)
+    assert.equal(expect_status(await reader.client.request('GET', '/libraries/{address}/replication-policy', { address: full_address }), 200, 'GET /libraries/{address}/replication-policy').mode, 'full')
 
-    const track = await import_track(writer.client, own.recordstore, F7_CHIRP_PATH)
-    await eventually('the track listed on the reader', async () => await tracks_in(reader.client, own.recordstore),
+    const track = await import_track(writer.client, index_only_address, inputs.index_only)
+    await eventually('the track listed on the reader', async () => await tracks_in(reader.client, index_only_address),
       (items) => items.some((item) => item.id === track.id))
-    // Two more entries on the same library as sentinels before the absence check.
-    await two_sentinel_round_trips(reader.client, writer.client, own.recordstore, async (round) => {
-      await rename(writer.client, own.recordstore, `Index Only Sentinel ${round}`)
-    }, 'the index_only library reaching the writer\'s heads')
+    // Sentinels on the blob path a wrongful prefetch would use: two tracks
+    // in the full library, each held on the reader once its audio arrives.
+    for (const [round, input] of inputs.full.entries()) {
+      const sentinel = await import_track(writer.client, full_address, input)
+      assert.notEqual(sentinel.audio_cid, track.audio_cid)
+      await eventually(`the full library's audio held on the reader (sentinel ${round + 1})`,
+        async () => (await reader.client.request('HEAD', '/audio/{cid}', { cid: sentinel.audio_cid })).status, (status) => status === 200)
+    }
     assert.equal((await reader.client.request('HEAD', '/audio/{cid}', { cid: track.audio_cid })).status, 404,
       'the reader holds the audio of an index_only track it was never asked for')
 
