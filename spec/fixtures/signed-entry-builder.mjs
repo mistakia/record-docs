@@ -12,7 +12,7 @@ import { encode, code as dag_cbor_code } from '@ipld/dag-cbor'
 import { secp256k1 } from '@noble/curves/secp256k1.js'
 import { sha256 } from '@noble/hashes/sha2.js'
 import { sha3_512 } from '@noble/hashes/sha3.js'
-import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils.js'
+import { bytesToHex, hexToBytes, utf8ToBytes } from '@noble/hashes/utils.js'
 import { CID } from 'multiformats/cid'
 import { create as digest_create } from 'multiformats/hashes/digest'
 import { base58btc } from 'multiformats/bases/base58'
@@ -40,6 +40,19 @@ export const sign_entry = (unsigned, scalar) => {
   const signature = secp256k1.Signature.fromBytes(secp256k1.sign(sha256(encode(unsigned)), derive_private_key(scalar)), 'compact')
   const signed = { ...unsigned, key: derive_public_key(scalar), sig: bytesToHex(signature.toBytes('der')) }
   return { signed, bytes: encode(signed), hash: compute_cid(signed) }
+}
+
+// §3.4.4: the signature verifies under `key` over the entry without `key`
+// and `sig`, signed as sign_entry signs. Whether uppercase hex or a high-S
+// signature verifies is left as the reference node has it: no vector
+// carries either until the spec rules on them.
+export const signature_valid = (signed) => {
+  const { key, sig, ...unsigned } = signed
+  try {
+    return secp256k1.verify(hexToBytes(sig), sha256(encode(unsigned)), hexToBytes(key), { format: 'der', lowS: false })
+  } catch {
+    return false
+  }
 }
 
 export const build_capability = (fields) => ({ type: 'capability', v: 1, ...fields })

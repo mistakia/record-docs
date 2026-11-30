@@ -15,20 +15,33 @@
  * vectors/capability-vector.json and vectors/label-vector.json, so run this
  * after their generators.
  *
+ * Mutation control: RECORD_FIXTURES_SKIP_SIGNATURE_CHECK=1 turns off the
+ * reference signature check that decides bad-signature-encoding, and prints
+ * which cases' expectations change against the committed vector instead of
+ * writing it. It exits non-zero unless bad-signature-encoding changes, with
+ * every bad entry now accepted, and nothing else does. The flag exists only
+ * for this control; run the generator normally first.
+ *
  * Test-only private keys are the scalars k=1, 2, 3 and so on. DO NOT USE for
  * anything real.
  */
 
 import { readFileSync } from 'node:fs'
+import { secp256k1 } from '@noble/curves/secp256k1.js'
 import { bytesToHex, hexToBytes } from '@noble/hashes/utils.js'
 import { CID } from 'multiformats/cid'
 import { base32 } from 'multiformats/bases/base32'
 import { base58btc } from 'multiformats/bases/base58'
 import { write_vector_file } from './write-vector-file.mjs'
 import {
-  ABOUT_KEY, build_ac_chain_blocks, build_labels_put, build_track_put, compute_block_cid, compute_cid, derive_library_address,
-  derive_public_key, encode_block, sha256_hex, sign_raw_entry, swap_first_two_map_entries
+  ABOUT_KEY, build_ac_chain_blocks, build_capability, build_grant, build_labels_put, build_track_put, compute_block_cid, compute_cid,
+  derive_library_address, derive_public_key, encode_block, record_key, sha256_hex, sign_raw_entry, signature_valid, swap_first_two_map_entries
 } from './signed-entry-builder.mjs'
+
+// The signature mutation control: with this set, entries the reference
+// signature check gates are expected accepted, and the script prints which
+// runs change instead of writing the vector.
+const SKIP_SIGNATURE_CHECK = process.env.RECORD_FIXTURES_SKIP_SIGNATURE_CHECK === '1'
 
 const T0 = 1700000000000
 const SIGNED_ENTRY_MAX_BYTES = 256 * 1024
@@ -193,6 +206,25 @@ add('signer-outside-write-list', opened({ chain: RECORDSTORE, batches: [[put_by(
   add('bad-signature-and-outsider', opened({ chain: RECORDSTORE, batches: [[first], [tampered, outsider]], accept: [first] }))
 }
 
+{
+  // §3.4.3, §3.4.4: a signature that is not lowercase DER hex fails. Each
+  // bad entry is a valid owner entry with only its sig replaced: non-hex, the
+  // same signature in compact 64-byte form, empty, and DER with a trailing
+  // byte. The reference signature check decides them, beside a control.
+  const [control, ...genuine] = ['control', 'non-hex', 'compact', 'empty', 'trailing'].map((fingerprint) => put_by(RECORDSTORE, OWNER, track({ fingerprint: `sig-${fingerprint}` })))
+  const der = (block) => block.signed.sig
+  const encodings = [
+    (block) => `zz${der(block).slice(2)}`,
+    (block) => bytesToHex(secp256k1.Signature.fromBytes(hexToBytes(der(block)), 'der').toBytes('compact')),
+    () => '',
+    (block) => `${der(block)}00`
+  ]
+  const bad = genuine.map((block, index) => forged({ ...block.signed, sig: encodings[index](block) }))
+  if (!genuine.every(({ signed }) => signature_valid(signed))) throw new Error('a bad-signature-encoding twin does not verify')
+  const signed_only = (blocks) => blocks.filter(({ signed }) => SKIP_SIGNATURE_CHECK || signature_valid(signed))
+  add('bad-signature-encoding', opened({ chain: RECORDSTORE, batches: [[control, ...bad]], accept: signed_only([control, ...bad]) }))
+}
+
 // capabilities.test.ts — the F10 recordstore entries, in one batch and one
 // entry at a time in clock order, end in the same verdicts and state.
 
@@ -236,6 +268,13 @@ const f10_block = ({ inputs }) => {
 // data-model.test.ts — envelopes, records and operations on receipt.
 
 const owner_puts = (chain, payloads) => payloads.map((payload) => put_by(chain, OWNER, payload))
+// §3.5.9: the owner grants k=2 `actions`, then k=2 entries cite that
+// capability, which each has in next. Returns the capability entry first.
+const grantee_puts = (chain, actions, payloads) => {
+  const value = build_capability({ timestamp: T0, ...build_grant(key(OUTSIDER), actions) })
+  const capability = put_by(chain, OWNER, { op: 'PUT', key: record_key(value), value })
+  return [capability, ...payloads.map((payload) => put_by(chain, OUTSIDER, { ...payload, capability_id: capability.hash }, { next: [capability], time: 2 }))]
+}
 
 add('envelope-timestamp-not-integer-ms',
   opened({ chain: RECORDSTORE, batches: [owner_puts(RECORDSTORE, [1.5, -1, '1611272666695'].map((timestamp) => envelope_with({ timestamp })))] }))
@@ -243,9 +282,14 @@ add('envelope-v-not-1', opened({ chain: RECORDSTORE, batches: [owner_puts(RECORD
 {
   // A PUT whose value.type is not exactly "track" is never a track: from the
   // owner it is a type this version does not define, or a §2.8.4 version 1
-  // envelope, and merges with no state effect (§4.4.1).
-  const puts = owner_puts(RECORDSTORE, ['Track', 'listen', 'TRACK', '', 'log', 'about'].map((type) => envelope_with({ type })))
-  add('envelope-type-not-track', opened({ chain: RECORDSTORE, batches: [puts], accept: puts }))
+  // envelope, and merges with no state effect (§4.4.1). From a grantee under
+  // append_track it is rejected (§3.5.9 step 5), while a track PUT passes.
+  const wrong_types = ['Track', 'listen', 'TRACK', '', 'log', 'about'].map((type) => envelope_with({ type }))
+  const puts = owner_puts(RECORDSTORE, wrong_types)
+  const [capability, control, ...grantee_wrong] = grantee_puts(RECORDSTORE, ['library.append_track'], [track(), ...wrong_types])
+  add('envelope-type-not-track',
+    opened({ chain: RECORDSTORE, batches: [puts], accept: puts }),
+    opened({ chain: RECORDSTORE, batches: [[capability, control, ...grantee_wrong]], accept: [capability, control] }))
 }
 {
   const legacy = CID.parse(CONTENT, base58btc).toString(base32)
@@ -268,9 +312,19 @@ add('label-record-undefined-field', opened({
   // A version 1 About envelope from the owner of a recordstore is §2.8.4's
   // no-effect entry, so the labels library carries that variant.
   const v1_about = { op: 'PUT', key: ABOUT_KEY, value: { id: ABOUT_KEY, timestamp: 1, v: 1, type: 'about', content: CONTENT } }
+  const valid = { op: 'PUT', key: ABOUT_KEY, value: about }
+  // A grantee under update_about gets no §2.8.4 exemption: its version 1
+  // envelope is a malformed About, and only the valid About passes.
+  const [capability, grantee_valid, ...grantee_malformed] = grantee_puts(RECORDSTORE, ['library.update_about'], [valid, ...malformed, v1_about])
+  // An owner's version 1 envelope after a valid About merges with no
+  // effect: it carries content, so the valid About stays current.
+  const [owner_valid] = owner_puts(RECORDSTORE, [valid])
+  const owner_v1 = put_by(RECORDSTORE, OWNER, v1_about, { next: [owner_valid], time: 2 })
   add('about-record-bad-shape',
     opened({ chain: RECORDSTORE, batches: [owner_puts(RECORDSTORE, malformed)] }),
-    opened({ chain: LABELS, batches: [owner_puts(LABELS, [...malformed, v1_about])] }))
+    opened({ chain: LABELS, batches: [owner_puts(LABELS, [...malformed, v1_about])] }),
+    opened({ chain: RECORDSTORE, batches: [[capability, grantee_valid, ...grantee_malformed]], accept: [capability, grantee_valid] }),
+    opened({ chain: RECORDSTORE, batches: [[owner_valid, owner_v1]], accept: [owner_valid, owner_v1] }))
 }
 {
   const [labels, about] = owner_puts(LABELS, [
@@ -293,12 +347,18 @@ add('label-record-undefined-field', opened({
   add('listen-undefined-field-ignored', opened({ chain: LISTENS, batches: [listens], accept: listens }))
 }
 const del = (type, extras = {}) => ({ op: 'DEL', key: TRACK_ID, value: { type, timestamp: 1, ...extras } })
-// "log" is left out: from the owner it is §2.8.4's version 1 Log DEL, which
-// version-1-log-and-about-no-effect carries.
-add('recordstore-del-type-not-track', opened({ chain: RECORDSTORE, batches: [owner_puts(RECORDSTORE, ['labels', 'about', 'listen', 'Track'].map((type) => del(type)))] }))
+// From the owner "log" is left out: it is §2.8.4's version 1 Log DEL, which
+// version-1-log-and-about-no-effect carries. A grantee gets no such
+// exemption, and no action authorises a DEL (§3.5.6), so all five are
+// rejected while its track PUT passes.
+{
+  const [capability, control, ...grantee_dels] = grantee_puts(RECORDSTORE, ['library.append_track'], [track(), ...['log', 'labels', 'about', 'listen', 'Track'].map((type) => del(type))])
+  add('recordstore-del-type-not-track',
+    opened({ chain: RECORDSTORE, batches: [owner_puts(RECORDSTORE, ['labels', 'about', 'listen', 'Track'].map((type) => del(type)))] }),
+    opened({ chain: RECORDSTORE, batches: [[capability, control, ...grantee_dels]], accept: [capability, control] }))
+}
 add('labels-library-del', opened({ chain: LABELS, batches: [owner_puts(LABELS, [del('track')])] }))
 add('del-with-content-cid', opened({ chain: RECORDSTORE, batches: [owner_puts(RECORDSTORE, [del('track', { content: CONTENT })])] }))
-add('del-of-other-type', opened({ chain: RECORDSTORE, batches: [owner_puts(RECORDSTORE, ['about', 'listen', 'labels'].map((type) => del(type)))] }))
 {
   const v1 = (type) => ({ id: TRACK_ID, timestamp: 1, v: 1, type, content: 'zb2rhWrAP3dch4trZWGArAEEN8mqFPhsQ2Jojbedxdq8MtCgH' })
   const blocks = owner_puts(RECORDSTORE, [del('log'), { op: 'PUT', key: TRACK_ID, value: v1('log') }, { op: 'PUT', key: TRACK_ID, value: v1('about') }])
@@ -516,10 +576,23 @@ const ALL_THREE = chain_of('recordstore', 'library', [ALICE, BOB, CAROL])
     opened({ chain: RECORDSTORE, batches: [[middle, tip], [root], [middle, tip]], accept: [root, middle, tip] }))
 }
 
-console.log('=== F13 Entry-Acceptance Vector ===\n')
-for (const { name, expected } of cases) {
-  console.log(`${name}: ${expected.runs.map((run) => run.library === 'refused' ? 'refused' : `${run.accepted.length} accepted, ${run.inert.length} inert, ${run.rejected.length} rejected`).join(' | ')}`)
+const summary = ({ expected }) => expected.runs.map((run) => run.library === 'refused' ? 'refused' : `${run.accepted.length} accepted, ${run.inert.length} inert, ${run.rejected.length} rejected`).join(' | ')
+
+// The mutation control compares against the committed vector, so run the
+// generator normally first. Only bad-signature-encoding may change, and it
+// must: each bad entry is expected accepted once the check is off.
+if (SKIP_SIGNATURE_CHECK) {
+  const committed = new Map(JSON.parse(readFileSync(new URL('./vectors/entry-acceptance-vector.json', import.meta.url), 'utf8')).cases.map((item) => [item.name, item]))
+  console.log('=== F13 signature mutation control (signature check off) ===\n')
+  const flipped = cases.filter((item) => JSON.stringify(item.expected) !== JSON.stringify(committed.get(item.name)?.expected))
+  for (const item of flipped) console.log(`  FLIPS: ${item.name}: ${summary(committed.get(item.name) ?? { expected: { runs: [] } })} -> ${summary(item)}`)
+  const control_ok = flipped.length === 1 && flipped[0].name === 'bad-signature-encoding' && flipped[0].expected.runs[0].rejected.length === 0
+  console.log('\nControl:', control_ok ? 'PASS' : 'FAIL', '(no vector written)')
+  process.exit(control_ok ? 0 : 1)
 }
+
+console.log('=== F13 Entry-Acceptance Vector ===\n')
+for (const item of cases) console.log(`${item.name}: ${summary(item)}`)
 
 write_vector_file({
   generator_url: import.meta.url,

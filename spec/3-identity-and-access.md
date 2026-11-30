@@ -648,7 +648,8 @@ commutative (§4.5).
 **Reference vector.** `spec/fixtures/gen-capability-vector.mjs`
 builds entries in the §3.5.1 library, owned by the §3.4.5 test key
 (`k = 1`), with test keys `k = 2` and `k = 3` as grantees, and checks
-each verdict with a reference verifier.
+each verdict with a reference verifier that verifies each entry's
+signature (§3.5.4 step 1) before anything else.
 
 Capability `C` lets `k = 2` write labels under the prefix `mix/`
 until an expiry. Its capability id, a label write under it, and the
@@ -660,7 +661,7 @@ W (write under C): zBwWX9PQytHs1BvwyY41t41aqM2eG5qDyHJBcF4whar1Txj1iH2VpRDoPiuVD
 R (revokes C):     zBwWX5Pjot9No4iFvojbv2EpRP4up8DzUgpwuH8TmiKrEpGBgxJxZ7CvbTBt7cmfN1DH9pZQE3Bm7NCKTToPMoT91Frd6
 ```
 
-The script checks 345 verdicts, 257 of them the fan-out spam below. They cover:
+The script checks 355 verdicts, 257 of them the fan-out spam below. They cover:
 
 | Case | Verdict |
 | ---- | ------- |
@@ -688,6 +689,9 @@ The script checks 345 verdicts, 257 of them the fan-out spam below. They cover:
 | a write under a chain of 9 | reject: step 4 |
 | `k = 2` revoking its own self-issued grant, citing that grant | accept, never effective: self-reference |
 | `k = 3` revoking a grant `E` it issued under `H2`, concurrent with, and at a lower clock than, `k = 2` revoking `H2` | both effective; a write under `E` in the second's past but not the first's is inert |
+| an owner Track PUT signed over other content; an owner capability widened after signing; a grantee label write within its `mix/` filter carrying `k = 3`'s signature, and one relabelled within `mix/` after signing; a delegated grant re-dated after signing; an owner revocation carrying another entry's signature | reject: §3.5.4 step 1 |
+| a write citing the widened capability; a write under the re-dated grant | reject: an ancestor is rejected (§5.4.2) |
+| a write under the capability the badly signed revocation names, concurrent with it | accept; the revocation is never effective |
 | a grantee leaving 257 heads; an owner append citing 256; one citing the last and the first; one citing all 257 | accept; accept, one head; reject: fan-out (§4.2) |
 
 ## 3.6 Library manifest and address

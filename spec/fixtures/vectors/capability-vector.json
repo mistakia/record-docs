@@ -2,7 +2,7 @@
   "base-secret-scan": "declared-fixture",
   "fixture_id": "F10",
   "generator": "gen-capability-vector.mjs",
-  "description": "Capability verdicts (§3.5.5 to §3.5.10, §4.2): each case names one entry of a shared graph and its receive-side verdict, accept, inert (merged, no effect) or reject. The graph is the union of every case's `signed` object, delivered in case order; library_type is the library kind the entry's id addresses. A revocation case also gives `effective`, whether it is in the §3.5.10 effective revocation set once the whole graph is merged.",
+  "description": "Capability verdicts (§3.5.4 to §3.5.10, §4.2): each case names one entry of a shared graph and its receive-side verdict, accept, inert (merged, no effect) or reject. The graph is the union of every case's `signed` object, delivered in case order; library_type is the library kind the entry's id addresses. A revocation case also gives `effective`, whether it is in the §3.5.10 effective revocation set once the whole graph is merged.",
   "cases": [
     {
       "name": "C: k=2 may write mix/ labels until an expiry",
@@ -3227,6 +3227,382 @@
       "expected": {
         "verdict": "accept",
         "effective": true
+      }
+    },
+    {
+      "name": "owner track PUT signed over different content",
+      "inputs": {
+        "entry_hash": "zBwWX9Cz1gQwDPH7DBZXD5kX2PEaW8x3cmpHdcyXB7tSkMR2dPRZuAFKZ43Ryg3HihBC4HQ7zESi3qrWpsz7d3GgPHLPA",
+        "library_type": "recordstore",
+        "signed": {
+          "id": "/record/zBwWX6eaeb5ZhToR5AL62215fMiLTZYAtYpnDcBCebF4PJiLWK2n8MnGCArMMZc3nbLvaCGsg51etXpMrdVH5rgd9DUf8/library",
+          "payload": {
+            "op": "PUT",
+            "key": "0c867c27728c4c1f9273bdc944f6043ebdbb98b7599ae90486549717c06418d6",
+            "value": {
+              "id": "0c867c27728c4c1f9273bdc944f6043ebdbb98b7599ae90486549717c06418d6",
+              "timestamp": 1700000000600,
+              "v": 1,
+              "type": "track",
+              "content": "zBwWX6xx418TnggfqYLYfrru81JhS8PBVEyt9xxH3pwqmERfhuiEbtn6TNCxD5H7nhz5HMqLFX3FLKYqFhwKgrVYhzH4T"
+            }
+          },
+          "next": [],
+          "refs": [],
+          "v": 2,
+          "clock": {
+            "id": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+            "time": 1
+          },
+          "key": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+          "sig": "304502210098dbf3e8f4693afcf8727b07389c7ac8084bdd8c14317cba1cd913a5ed69f9c7022060295b7bc8ce925e2a193113047aa793b6f044334de85c79cf78d0d6fc2115d4"
+        }
+      },
+      "expected": {
+        "verdict": "reject"
+      }
+    },
+    {
+      "name": "owner capability for k=2 write_label, widened to append_track after signing",
+      "inputs": {
+        "entry_hash": "zBwWXA8nsPaxufnLfsBmdwG9b68pVBMMDV7UTEUgYa8tVXt18RDT2K7kAquRd62JJjYPXoVThZg6arAv8P5R4EHMQj7ko",
+        "library_type": "recordstore",
+        "signed": {
+          "id": "/record/zBwWX6eaeb5ZhToR5AL62215fMiLTZYAtYpnDcBCebF4PJiLWK2n8MnGCArMMZc3nbLvaCGsg51etXpMrdVH5rgd9DUf8/library",
+          "payload": {
+            "op": "PUT",
+            "key": "2a236d389d8e859b8e1d2c6cf80ba766c94f06863273f4062405e3d65e1d58e4",
+            "value": {
+              "type": "capability",
+              "v": 1,
+              "timestamp": 1700000000601,
+              "grantee": {
+                "type": "key",
+                "key": "02c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+              },
+              "actions": [
+                "library.write_label",
+                "library.append_track"
+              ]
+            }
+          },
+          "next": [],
+          "refs": [],
+          "v": 2,
+          "clock": {
+            "id": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+            "time": 1
+          },
+          "key": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+          "sig": "304402206150106745256df18e57682242aee410370ade2899d0223c60e30e0c9eb42c8f0220639e410a3e373254dea32cfb6164db259f0b8187e86f88e9d72c471a4b7bb03f"
+        }
+      },
+      "expected": {
+        "verdict": "reject"
+      }
+    },
+    {
+      "name": "k=2 track PUT citing the widened capability",
+      "inputs": {
+        "entry_hash": "zBwWX65ZffF1yBZExQQby3kFj3U4AxJegLsuAZDV1Nxrk4rFKagePNVu1SUEuxE8197AFoXR6nW177fCDm4FYSKDEL7DY",
+        "library_type": "recordstore",
+        "signed": {
+          "id": "/record/zBwWX6eaeb5ZhToR5AL62215fMiLTZYAtYpnDcBCebF4PJiLWK2n8MnGCArMMZc3nbLvaCGsg51etXpMrdVH5rgd9DUf8/library",
+          "payload": {
+            "op": "PUT",
+            "key": "0c867c27728c4c1f9273bdc944f6043ebdbb98b7599ae90486549717c06418d6",
+            "value": {
+              "id": "0c867c27728c4c1f9273bdc944f6043ebdbb98b7599ae90486549717c06418d6",
+              "timestamp": 1700000000602,
+              "v": 1,
+              "type": "track",
+              "content": "zBwWX8s8jVcoQvakEsZzXaVeakz5eXiyaqb6jPBdQ4wYyz2LT8iKXYneYTrRWxqtEhcyyv8sMcL5ivsGosuE4saCCimeb"
+            },
+            "capability_id": "zBwWXA8nsPaxufnLfsBmdwG9b68pVBMMDV7UTEUgYa8tVXt18RDT2K7kAquRd62JJjYPXoVThZg6arAv8P5R4EHMQj7ko"
+          },
+          "next": [
+            "zBwWXA8nsPaxufnLfsBmdwG9b68pVBMMDV7UTEUgYa8tVXt18RDT2K7kAquRd62JJjYPXoVThZg6arAv8P5R4EHMQj7ko"
+          ],
+          "refs": [],
+          "v": 2,
+          "clock": {
+            "id": "02c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+            "time": 2
+          },
+          "key": "02c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+          "sig": "3044022054928b9f42068732e0b950c96725f5ed3d948fd379bc0e6bd58380052c440c76022030ea7546b5026a0e24df93613cdca49bf35154057a4c318444672433b5a04d5d"
+        }
+      },
+      "expected": {
+        "verdict": "reject"
+      }
+    },
+    {
+      "name": "k=2 label write under F carrying a k=3 signature",
+      "inputs": {
+        "entry_hash": "zBwWX7KLnyaXpmH2coKTRmY4Uy8XeJkgVEu4p9b8ct2NhEiJWdvvqs9XvyRsr9ZGi2ihbsSyqHDPFSq4EPZWqMRtPEqTj",
+        "library_type": "recordstore",
+        "signed": {
+          "id": "/record/zBwWX6eaeb5ZhToR5AL62215fMiLTZYAtYpnDcBCebF4PJiLWK2n8MnGCArMMZc3nbLvaCGsg51etXpMrdVH5rgd9DUf8/library",
+          "payload": {
+            "op": "PUT",
+            "key": "25a7a0f34420a6ff30635feda2d3988917e0921f6717d4a9f9a87a7a69588366",
+            "value": {
+              "type": "labels",
+              "v": 1,
+              "timestamp": 1700000000603,
+              "set": [
+                [
+                  "cd24f44d2ee1fb5dba99a6cac74f0398f5a909f3341688d19ea59926c8ef693f",
+                  "mix/signed"
+                ]
+              ],
+              "unset": []
+            },
+            "capability_id": "zBwWX9k331XczFi8o4jpVdzL5SY8jnUGPbWA8ckb724TPm4V6i6eUVDWMiyDc8t48P8vA3hyeSRP8Vj4VCBso6keWTPpM"
+          },
+          "next": [
+            "zBwWX9k331XczFi8o4jpVdzL5SY8jnUGPbWA8ckb724TPm4V6i6eUVDWMiyDc8t48P8vA3hyeSRP8Vj4VCBso6keWTPpM"
+          ],
+          "refs": [],
+          "v": 2,
+          "clock": {
+            "id": "02c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+            "time": 2
+          },
+          "key": "02c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+          "sig": "304402202b0ec620ffdf445639cc7393e7b6aab58b63da49604bb1f9711b0dc8913477310220793ca3ea3bf8c898f1dc702008524a7bf8f214c793d031a5b91fab049f75aa8f"
+        }
+      },
+      "expected": {
+        "verdict": "reject"
+      }
+    },
+    {
+      "name": "k=2 label write under F relabelled within mix/ after signing",
+      "inputs": {
+        "entry_hash": "zBwWX5WSgcJ1eVSxVrA8GZLDz2YzDb3EsAF6M1T73QFzLzpZjMB53SsYUPQLszki4moevYLr9pt9oWF6smycYicejsZpT",
+        "library_type": "recordstore",
+        "signed": {
+          "id": "/record/zBwWX6eaeb5ZhToR5AL62215fMiLTZYAtYpnDcBCebF4PJiLWK2n8MnGCArMMZc3nbLvaCGsg51etXpMrdVH5rgd9DUf8/library",
+          "payload": {
+            "op": "PUT",
+            "key": "c7d7112ad887b11e43ad977c04b663ac8af0581745ecdeefd79594fee50a2e06",
+            "value": {
+              "type": "labels",
+              "v": 1,
+              "timestamp": 1700000000604,
+              "set": [
+                [
+                  "cd24f44d2ee1fb5dba99a6cac74f0398f5a909f3341688d19ea59926c8ef693f",
+                  "mix/after"
+                ]
+              ],
+              "unset": []
+            },
+            "capability_id": "zBwWX9k331XczFi8o4jpVdzL5SY8jnUGPbWA8ckb724TPm4V6i6eUVDWMiyDc8t48P8vA3hyeSRP8Vj4VCBso6keWTPpM"
+          },
+          "next": [
+            "zBwWX9k331XczFi8o4jpVdzL5SY8jnUGPbWA8ckb724TPm4V6i6eUVDWMiyDc8t48P8vA3hyeSRP8Vj4VCBso6keWTPpM"
+          ],
+          "refs": [],
+          "v": 2,
+          "clock": {
+            "id": "02c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+            "time": 2
+          },
+          "key": "02c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+          "sig": "304402204a6a42c5be28f990d43d7267cb9771ffb941b18d6aa86cc44bb30387dc8a514e022020c48e7e95e45050c5b5b87e5d0fa90d95241cefbdbe1916a9adfcec01107841"
+        }
+      },
+      "expected": {
+        "verdict": "reject"
+      }
+    },
+    {
+      "name": "k=2 grant of append_track to k=3 under D, re-dated after signing",
+      "inputs": {
+        "entry_hash": "zBwWX5Un2odphayVM9L2RMFnSncYRhW4QuX14JogbHX68sDRqsv6ghDifyqYbtdrYFM3KdkJjTkDjUTxG6ubew7SNCJxJ",
+        "library_type": "recordstore",
+        "signed": {
+          "id": "/record/zBwWX6eaeb5ZhToR5AL62215fMiLTZYAtYpnDcBCebF4PJiLWK2n8MnGCArMMZc3nbLvaCGsg51etXpMrdVH5rgd9DUf8/library",
+          "payload": {
+            "op": "PUT",
+            "key": "e80ab81ba4e383ba66d95814c21a12af79f3d95ff29fc2429444642403395b65",
+            "value": {
+              "type": "capability",
+              "v": 1,
+              "timestamp": 1700000000606,
+              "grantee": {
+                "type": "key",
+                "key": "02f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9"
+              },
+              "actions": [
+                "library.append_track"
+              ]
+            },
+            "capability_id": "zBwWX8VfwsEJXDmjL6b95iQD4KuA5kjBjRxzr5uEZ2ytNCmiTcdjMjLLwCpE5YueqG6JJjcaG335LkYgdSPpdmuW1iSet"
+          },
+          "next": [
+            "zBwWX8VfwsEJXDmjL6b95iQD4KuA5kjBjRxzr5uEZ2ytNCmiTcdjMjLLwCpE5YueqG6JJjcaG335LkYgdSPpdmuW1iSet"
+          ],
+          "refs": [],
+          "v": 2,
+          "clock": {
+            "id": "02c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+            "time": 2
+          },
+          "key": "02c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+          "sig": "3045022100980d8ed5ab489a63f970f09840c77c93820be547177280450b160bc8b0d6fd5602200caa3442cdf464caaeb924cad945a81e3ec4977d14726c62308f1ada486623ef"
+        }
+      },
+      "expected": {
+        "verdict": "reject"
+      }
+    },
+    {
+      "name": "k=3 track PUT under the re-dated grant",
+      "inputs": {
+        "entry_hash": "zBwWX5BZZnM39fkM8vyQoqdHhZ6V7uVmFMfAnaMBSeJnjJ1jLWrBf3d9k2Se9U6URBVGCuLt8XxxZPGzWxL5PMY8y5wtY",
+        "library_type": "recordstore",
+        "signed": {
+          "id": "/record/zBwWX6eaeb5ZhToR5AL62215fMiLTZYAtYpnDcBCebF4PJiLWK2n8MnGCArMMZc3nbLvaCGsg51etXpMrdVH5rgd9DUf8/library",
+          "payload": {
+            "op": "PUT",
+            "key": "0c867c27728c4c1f9273bdc944f6043ebdbb98b7599ae90486549717c06418d6",
+            "value": {
+              "id": "0c867c27728c4c1f9273bdc944f6043ebdbb98b7599ae90486549717c06418d6",
+              "timestamp": 1700000000607,
+              "v": 1,
+              "type": "track",
+              "content": "zBwWX8s8jVcoQvakEsZzXaVeakz5eXiyaqb6jPBdQ4wYyz2LT8iKXYneYTrRWxqtEhcyyv8sMcL5ivsGosuE4saCCimeb"
+            },
+            "capability_id": "zBwWX5Un2odphayVM9L2RMFnSncYRhW4QuX14JogbHX68sDRqsv6ghDifyqYbtdrYFM3KdkJjTkDjUTxG6ubew7SNCJxJ"
+          },
+          "next": [
+            "zBwWX5Un2odphayVM9L2RMFnSncYRhW4QuX14JogbHX68sDRqsv6ghDifyqYbtdrYFM3KdkJjTkDjUTxG6ubew7SNCJxJ"
+          ],
+          "refs": [],
+          "v": 2,
+          "clock": {
+            "id": "02f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9",
+            "time": 3
+          },
+          "key": "02f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9",
+          "sig": "3044022100d54d75f10a6a5c5a82f2e32d0a6bc5a14e86f115c93c72d65c086e92e09a70b5021f1847babd88ee87d7e97910eb4fdd8277adde5f9b043aab7403d8caf0c6b7ae"
+        }
+      },
+      "expected": {
+        "verdict": "reject"
+      }
+    },
+    {
+      "name": "owner grants k=2 append_track, named by an unsigned revocation",
+      "inputs": {
+        "entry_hash": "zBwWX7YCnRQLrnGVAVhJLnME9prxNQFMxGUFQ2hzWP8waz6T2NMLD68TGRWcrN6qA35YKKRMA85Jznz4RjdaadizFnHE3",
+        "library_type": "recordstore",
+        "signed": {
+          "id": "/record/zBwWX6eaeb5ZhToR5AL62215fMiLTZYAtYpnDcBCebF4PJiLWK2n8MnGCArMMZc3nbLvaCGsg51etXpMrdVH5rgd9DUf8/library",
+          "payload": {
+            "op": "PUT",
+            "key": "1363b0937d1b108fc9c3503343aeb980a9f442469bc9d6ea9194ad4abeec6172",
+            "value": {
+              "type": "capability",
+              "v": 1,
+              "timestamp": 1700000000608,
+              "grantee": {
+                "type": "key",
+                "key": "02c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+              },
+              "actions": [
+                "library.append_track"
+              ]
+            }
+          },
+          "next": [],
+          "refs": [],
+          "v": 2,
+          "clock": {
+            "id": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+            "time": 1
+          },
+          "key": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+          "sig": "3045022100a150c56354d585d93fabe26cc8d577bd74eafde01a329932aece5cd35de68fbf0220602544617e906fc84b387b23509708c3cd398ab73ec6ac20d5857d8ef8908c29"
+        }
+      },
+      "expected": {
+        "verdict": "accept"
+      }
+    },
+    {
+      "name": "owner revocation of that grant carrying the grant's signature",
+      "inputs": {
+        "entry_hash": "zBwWX7AvA4gJZxpxzCW5V95ToT5kf7XHQHCuD6qxHbkNFG7enrmYyCEzSskhFbAuekMGsCXm16Dsi4tn9ZiVRziZThncM",
+        "library_type": "recordstore",
+        "signed": {
+          "id": "/record/zBwWX6eaeb5ZhToR5AL62215fMiLTZYAtYpnDcBCebF4PJiLWK2n8MnGCArMMZc3nbLvaCGsg51etXpMrdVH5rgd9DUf8/library",
+          "payload": {
+            "op": "PUT",
+            "key": "80680c42022024ec5595df6bcd1161090a72bf6fb9c7bbec777da8771b7ad920",
+            "value": {
+              "type": "revocation",
+              "v": 1,
+              "timestamp": 1700000000609,
+              "revokes": "zBwWX7YCnRQLrnGVAVhJLnME9prxNQFMxGUFQ2hzWP8waz6T2NMLD68TGRWcrN6qA35YKKRMA85Jznz4RjdaadizFnHE3"
+            }
+          },
+          "next": [
+            "zBwWX7YCnRQLrnGVAVhJLnME9prxNQFMxGUFQ2hzWP8waz6T2NMLD68TGRWcrN6qA35YKKRMA85Jznz4RjdaadizFnHE3"
+          ],
+          "refs": [],
+          "v": 2,
+          "clock": {
+            "id": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+            "time": 2
+          },
+          "key": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+          "sig": "3045022100a150c56354d585d93fabe26cc8d577bd74eafde01a329932aece5cd35de68fbf0220602544617e906fc84b387b23509708c3cd398ab73ec6ac20d5857d8ef8908c29"
+        }
+      },
+      "expected": {
+        "verdict": "reject",
+        "effective": false
+      }
+    },
+    {
+      "name": "k=2 track PUT under that grant, concurrent with its unsigned revocation",
+      "inputs": {
+        "entry_hash": "zBwWX8P15eaRUmyNdmLFd6JEFEt3erRP4adDc7bnjB6otpgoHjFTk1HhBTbxVnSn2TPJoDYhVSqEFhaGEobyAYxr4azUb",
+        "library_type": "recordstore",
+        "signed": {
+          "id": "/record/zBwWX6eaeb5ZhToR5AL62215fMiLTZYAtYpnDcBCebF4PJiLWK2n8MnGCArMMZc3nbLvaCGsg51etXpMrdVH5rgd9DUf8/library",
+          "payload": {
+            "op": "PUT",
+            "key": "0c867c27728c4c1f9273bdc944f6043ebdbb98b7599ae90486549717c06418d6",
+            "value": {
+              "id": "0c867c27728c4c1f9273bdc944f6043ebdbb98b7599ae90486549717c06418d6",
+              "timestamp": 1700000000610,
+              "v": 1,
+              "type": "track",
+              "content": "zBwWX8s8jVcoQvakEsZzXaVeakz5eXiyaqb6jPBdQ4wYyz2LT8iKXYneYTrRWxqtEhcyyv8sMcL5ivsGosuE4saCCimeb"
+            },
+            "capability_id": "zBwWX7YCnRQLrnGVAVhJLnME9prxNQFMxGUFQ2hzWP8waz6T2NMLD68TGRWcrN6qA35YKKRMA85Jznz4RjdaadizFnHE3"
+          },
+          "next": [
+            "zBwWX7YCnRQLrnGVAVhJLnME9prxNQFMxGUFQ2hzWP8waz6T2NMLD68TGRWcrN6qA35YKKRMA85Jznz4RjdaadizFnHE3"
+          ],
+          "refs": [],
+          "v": 2,
+          "clock": {
+            "id": "02c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+            "time": 2
+          },
+          "key": "02c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+          "sig": "3045022100c5f1b84741dfb4f6ef5dd30df99923a5cd62cc52e114558f0f489700dd28afa002205949f14a4d72987530c36a15b4bbdf772b51622cc74e7b0df3a6ef138eabd02b"
+        }
+      },
+      "expected": {
+        "verdict": "accept"
       }
     },
     {

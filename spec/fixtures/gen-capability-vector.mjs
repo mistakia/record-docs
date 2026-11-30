@@ -1,7 +1,7 @@
 /**
- * Generate the capability vector for spec §3.5.5 – §3.5.10.
+ * Generate the capability vector for spec §3.5.4 – §3.5.10.
  *
- * Covers wire-format claim sections: §3.5.4, §3.5.5, §3.5.6, §3.5.7,
+ * Covers wire-format claim sections: §3.4.4, §3.5.4, §3.5.5, §3.5.6, §3.5.7,
  * §3.5.8, §3.5.9, §3.5.10, §4.2 (clock verification).
  *
  * Builds entries in the F3 recordstore library (owner k=1), plus a few in
@@ -24,9 +24,23 @@
  *     stays effective though a later one withdraws its authority
  *   - head fan-out: a grantee leaves 257 heads; the owner appends citing
  *     256, then converges to one head; citing all 257 is rejected
+ *   - signatures: an owner track PUT signed over other content, a capability
+ *     widened after signing and a write citing it, a grantee write carrying
+ *     another key's signature, a label write changed within its filter after
+ *     signing, a delegated grant re-dated after signing and a write under
+ *     it, and a revocation carrying another entry's signature, which is
+ *     never effective, so a write concurrent with it stays accepted
  *
- * A reference verifier in this file applies §3.5.9, §3.5.10, and the §4.2
- * clock check. The script fails unless every verdict matches the table.
+ * A reference verifier in this file applies the §3.5.4 signature check,
+ * §3.5.9, §3.5.10, and the §4.2 clock check. The script fails unless every
+ * verdict matches the table.
+ *
+ * Mutation control: RECORD_FIXTURES_SKIP_SIGNATURE_CHECK=1 turns the
+ * signature check off and prints which verdicts flip instead of writing the
+ * vector. It exits non-zero unless every signature case (a forged entry or
+ * one that depends on it) flips and no other case does, which proves the
+ * signature and nothing else decides them. The flag exists only for this
+ * control.
  *
  * Test-only private keys k=1 to k=4. DO NOT USE for anything real.
  */
@@ -37,8 +51,14 @@ import { CID } from 'multiformats/cid'
 import { base58btc } from 'multiformats/bases/base58'
 import { write_vector_file } from './write-vector-file.mjs'
 import {
-  build_capability, build_grant, build_revocation, compute_cid, derive_library_address, derive_public_key, sha256_hex, sign_entry
+  build_capability, build_grant, build_revocation, compute_cid, derive_library_address, derive_public_key, sha256_hex, sign_entry,
+  signature_valid
 } from './signed-entry-builder.mjs'
+
+// The signature mutation control: with this set the reference verifier skips
+// its signature step, and the script reports which verdicts flip instead of
+// writing the vector.
+const SKIP_SIGNATURE_CHECK = process.env.RECORD_FIXTURES_SKIP_SIGNATURE_CHECK === '1'
 
 const OWNER = derive_public_key(1)
 const K2 = derive_public_key(2)
@@ -65,16 +85,37 @@ const entries = new Map()
 const label_of = new Map()
 
 // The clock follows §4.2 unless a case forges it.
-const append = (label, { k, next = [], value, op = 'PUT', key, capability_id, library = LIBRARY, time, payload }) => {
+const build_signed = ({ k, next = [], value, op = 'PUT', key, capability_id, library = LIBRARY, time, payload, signer = k }) => {
   const body = payload ?? { op, key: key ?? sha256_hex(encode(value)), value }
   if (capability_id !== undefined) body.capability_id = capability_id
   const clock_time = time ?? (next.length ? Math.max(...next.map((h) => entries.get(h).clock.time)) + 1 : 1)
   const unsigned = { id: library, payload: body, next, refs: [], v: 2, clock: { id: derive_public_key(k), time: clock_time } }
-  const { signed, hash } = sign_entry(unsigned, k)
+  return sign_entry(unsigned, signer).signed
+}
+const store = (label, signed) => {
+  const hash = compute_cid(signed)
   entries.set(hash, signed)
   label_of.set(hash, label)
   return hash
 }
+const append = (label, fields) => store(label, build_signed(fields))
+
+// §3.4.4: an entry signed as append signs it, then changed by tamper(signed)
+// and stored under its own CID, so only its signature is wrong; entries
+// citing it fall with it as descendants of a rejected entry. `signer` signs
+// in place of k; tamper then restores k's key.
+const signature_cases = new Set()
+const forge = (label, fields, tamper) => {
+  const signed = structuredClone(build_signed(fields))
+  tamper(signed)
+  if (signature_valid(signed)) throw new Error(`forged entry still verifies: ${label}`)
+  const hash = store(label, signed)
+  signature_cases.add(hash)
+  return hash
+}
+// A record value's derived key follows the tampered value, so the record
+// stays well formed (§2.5, §3.5.5).
+const rekey = (signed) => { signed.payload.key = sha256_hex(encode(signed.payload.value)) }
 
 const track = (id, timestamp) => ({ id, timestamp, v: 1, type: 'track', content: TRACK_CONTENT })
 const about = (timestamp) => ({ type: 'about', v: 1, timestamp, name: 'Library' })
@@ -277,9 +318,10 @@ const chain_of = (hash) => {
 
 // --- Verification (§4.2, §3.5.4, §3.5.9, §3.5.10) ---
 
-const verify = (hash) => {
+const verify = (hash, check_signature) => {
   const entry = entries.get(hash)
   const { payload } = entry
+  if (check_signature && !signature_valid(entry)) return 'signature'
   const expected_time = entry.next.length ? Math.max(...entry.next.map((h) => entries.get(h).clock.time)) + 1 : 1
   if (entry.clock.time !== expected_time) return 'clock'
   if (entry.next.length > 256 || entry.refs.length > 256) return 'fan-out'
@@ -327,11 +369,11 @@ const verify = (hash) => {
   return null
 }
 
-const merge_all = () => {
+const merge_all = (check_signature) => {
   const accepted = new Set()
   const verdicts = new Map()
   for (const hash of [...entries.keys()].sort((a, b) => entries.get(a).clock.time - entries.get(b).clock.time)) {
-    const reason = entries.get(hash).next.every((h) => accepted.has(h)) ? verify(hash) : 'ancestor rejected'
+    const reason = entries.get(hash).next.every((h) => accepted.has(h)) ? verify(hash, check_signature) : 'ancestor rejected'
     verdicts.set(hash, reason)
     if (reason === null) accepted.add(hash)
   }
@@ -589,6 +631,47 @@ const RB = append('RB: k=2 revokes H2 (clock 5), concurrent with RA', {
 })
 expect(RB, 'accept')
 
+// Signatures (§3.4.4, §3.5.4 step 1, §4.5 step 1): each forged entry is
+// well formed and authorised but for its signature, so only the signature
+// step rejects it, and an entry citing it falls as its descendant. None is
+// named with the C:, W: or R: prefix the F13 generator looks entries up by.
+expect(forge('owner track PUT signed over different content', {
+  k: 1, key: TRACK_B, value: track(TRACK_B, T0 + 600)
+}, (signed) => { signed.payload.value.content = compute_cid({ content: 'other' }) }), 'reject: signature')
+const WIDE = forge('owner capability for k=2 write_label, widened to append_track after signing', {
+  k: 1, value: build_capability({ timestamp: T0 + 601, ...build_grant(K2, ['library.write_label']) })
+}, (signed) => { signed.payload.value.actions.push('library.append_track'); rekey(signed) })
+expect(WIDE, 'reject: signature')
+const wide_write = append('k=2 track PUT citing the widened capability', {
+  k: 2, next: [WIDE], key: TRACK_B, capability_id: WIDE, value: track(TRACK_B, T0 + 602)
+})
+signature_cases.add(wide_write)
+expect(wide_write, 'reject: ancestor rejected')
+expect(forge('k=2 label write under F carrying a k=3 signature', {
+  k: 2, signer: 3, next: [F], capability_id: F, value: labels(T0 + 603, [[TRACK_A, 'mix/signed']])
+}, (signed) => { signed.key = K2 }), 'reject: signature')
+expect(forge('k=2 label write under F relabelled within mix/ after signing', {
+  k: 2, next: [F], capability_id: F, value: labels(T0 + 604, [[TRACK_A, 'mix/before']])
+}, (signed) => { signed.payload.value.set = [[TRACK_A, 'mix/after']]; rekey(signed) }), 'reject: signature')
+const REDATED = forge('k=2 grant of append_track to k=3 under D, re-dated after signing', {
+  k: 2, next: [D], capability_id: D, value: build_capability({ timestamp: T0 + 605, ...build_grant(K3, ['library.append_track']) })
+}, (signed) => { signed.payload.value.timestamp += 1; rekey(signed) })
+expect(REDATED, 'reject: signature')
+const redated_write = append('k=3 track PUT under the re-dated grant', {
+  k: 3, next: [REDATED], key: TRACK_B, capability_id: REDATED, value: track(TRACK_B, T0 + 607)
+})
+signature_cases.add(redated_write)
+expect(redated_write, 'reject: ancestor rejected')
+const NAMED = fail_closed('owner grants k=2 append_track, named by an unsigned revocation', build_grant(K2, ['library.append_track']), T0 + 608)
+expect(forge('owner revocation of that grant carrying the grant\'s signature', {
+  k: 1, next: [NAMED], value: build_revocation(T0 + 609, NAMED)
+}, (signed) => { signed.sig = entries.get(NAMED).sig }), 'reject: signature')
+const named_write = append('k=2 track PUT under that grant, concurrent with its unsigned revocation', {
+  k: 2, next: [NAMED], key: TRACK_B, capability_id: NAMED, value: track(TRACK_B, T0 + 610)
+})
+signature_cases.add(named_write)
+expect(named_write, 'accept')
+
 // Head fan-out (§4.2, §5.4.2 item 2).
 const SP = fail_closed('SP: owner grants k=2 append_track', build_grant(K2, ['library.append_track']), T0 + 100)
 const spam = []
@@ -612,13 +695,37 @@ expect(append('owner append citing all 257 heads', {
 
 // --- Verdicts ---
 
-const { accepted, verdicts } = merge_all()
-const effective = effective_revocations(accepted)
-const verdict = (h) => {
-  if (verdicts.get(h) !== null) return 'reject: ' + verdicts.get(h)
-  const no_effect = is_revocation(h) && !is_owner(entries.get(h).key) ? !effective.includes(h) : is_inert(h, effective)
-  return no_effect ? 'accept, inert' : 'accept'
+const judge = (check_signature) => {
+  const { accepted, verdicts } = merge_all(check_signature)
+  const effective = effective_revocations(accepted)
+  const verdict = (h) => {
+    if (verdicts.get(h) !== null) return 'reject: ' + verdicts.get(h)
+    const no_effect = is_revocation(h) && !is_owner(entries.get(h).key) ? !effective.includes(h) : is_inert(h, effective)
+    return no_effect ? 'accept, inert' : 'accept'
+  }
+  return { accepted, effective, verdict }
 }
+
+// The mutation control: with the signature step off, every signature case
+// must change verdict and no other case may, so the signature and nothing
+// else decides them. Reports and exits without writing the vector.
+if (SKIP_SIGNATURE_CHECK) {
+  const checked = judge(true)
+  const skipped = judge(false)
+  console.log('=== F10 signature mutation control (signature step off) ===\n')
+  let control_ok = true
+  for (const hash of expected.keys()) {
+    const [before, after] = [checked.verdict(hash), skipped.verdict(hash)]
+    const flips = before !== after
+    const ok = flips === signature_cases.has(hash)
+    if (!ok) control_ok = false
+    if (flips || !ok) console.log(`  ${ok ? 'FLIPS' : signature_cases.has(hash) ? 'FAIL, no flip' : 'FAIL, pre-existing case flips'}: ${label_of.get(hash)}: ${before} -> ${after}`)
+  }
+  console.log(`\n${signature_cases.size} signature cases. Control:`, control_ok ? 'PASS' : 'FAIL', '(no vector written)')
+  process.exit(control_ok ? 0 : 1)
+}
+
+const { accepted, effective, verdict } = judge(true)
 
 console.log('=== §3.5.5 – §3.5.10 Capability Vector ===\n')
 console.log('Library (F3, owner k=1): ' + LIBRARY)
@@ -666,7 +773,7 @@ const verdict_class = (v) => (v === 'accept' ? 'accept' : v === 'accept, inert' 
 write_vector_file({
   generator_url: import.meta.url,
   fixture_id: 'F10',
-  description: 'Capability verdicts (§3.5.5 to §3.5.10, §4.2): each case names one entry of a shared graph and its receive-side verdict, accept, inert (merged, no effect) or reject. The graph is the union of every case\'s `signed` object, delivered in case order; library_type is the library kind the entry\'s id addresses. A revocation case also gives `effective`, whether it is in the §3.5.10 effective revocation set once the whole graph is merged.',
+  description: 'Capability verdicts (§3.5.4 to §3.5.10, §4.2): each case names one entry of a shared graph and its receive-side verdict, accept, inert (merged, no effect) or reject. The graph is the union of every case\'s `signed` object, delivered in case order; library_type is the library kind the entry\'s id addresses. A revocation case also gives `effective`, whether it is in the §3.5.10 effective revocation set once the whole graph is merged.',
   cases: [...expected].map(([hash, want]) => ({
     name: label_of.get(hash),
     inputs: { entry_hash: hash, library_type: LIBRARY_TYPE.get(entries.get(hash).id), signed: entries.get(hash) },

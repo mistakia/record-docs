@@ -147,7 +147,7 @@ Import failure cases assert an `import:error` event and no new track, and also t
 | 226 | §2.8.2 [MUST] About records are never deleted, and labels are unset rather than deleted | dropped | internal-only: local append guard, which no chapter 7 write can reach (receive side is data-model.test.ts:246) |
 | 234 | §2.8.2 [MUST] a labels library rejects any DEL | vector | `entry-acceptance-vector.json`: `labels-library-del` |
 | 241 | §2.8.2 [MUST] DEL carries no content CID | vector | `entry-acceptance-vector.json`: `del-with-content-cid` |
-| 246 | §2.8.2 [MUST] a received DEL of any other type is rejected at append verification and never reaches the oplog | vector | `entry-acceptance-vector.json`: `del-of-other-type` |
+| 246 | §2.8.2 [MUST] a received DEL of any other type is rejected at append verification and never reaches the oplog | vector | `entry-acceptance-vector.json`: `recordstore-del-type-not-track` |
 | 256 | §2.8.4 [MUST] a version 1 Log DEL and Log or About envelope from a write-list key merge with no state effect | vector | `entry-acceptance-vector.json`: `version-1-log-and-about-no-effect` |
 | 271 | §2.8.2 [MUST] a listens-library DEL is rejected on local append | runner | `http-api-conformance.test.mjs`: §2.7 §2.8.2 §6.5 [MUST] DELETE /tracks/{id} targeting the listens library fails and the listen stays |
 | 277 | §2.8.2 [MUST] a listens-library DEL is rejected on remote merge | vector | `entry-acceptance-vector.json`: `listens-library-del` |

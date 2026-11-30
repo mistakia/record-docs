@@ -50,9 +50,9 @@ Every generator also writes its cases to `vectors/<generator-name>.json`, so an 
 | `vectors/audio-pipeline-smoke.json` | F7 | the chirp's fingerprint, track id and stripped-audio CID, with the toolchain versions |
 | `vectors/current-state-vector.json` | F5 | the race set and the current-state ordering rules |
 | `vectors/meta-log-vector.json` | F9 | the identity-library chain, its current state, and malformed and tolerated records |
-| `vectors/capability-vector.json` | F10 | 345 accept, inert and reject verdicts over one shared capability graph |
+| `vectors/capability-vector.json` | F10 | 355 accept, inert and reject verdicts over one shared capability graph, including entries rejected for their signature alone |
 | `vectors/fingerprint-vector.json` | F11 | fingerprint decodes and degenerate verdicts |
-| `vectors/entry-acceptance-vector.json` | F13 | receive-side entry acceptance: per library run, the entry batches delivered and the accepted, inert and rejected hashes and current state, or a refused library |
+| `vectors/entry-acceptance-vector.json` | F13 | receive-side entry acceptance: per library run, the entry batches delivered and the accepted, inert and rejected hashes and current state, or a refused library; bad signature encodings, and grantee runs beside owner runs for envelope types, About shape and DEL types |
 
 Each file is `{"base-secret-scan", fixture_id, generator, description, cases: [{name, inputs, expected}]}`; the first member declares the file a synthetic corpus to the base secret detector, since signing cases carry a private-key input. Bytes are lowercase hex. Protocol objects are plain JSON: an integer-valued number encodes as a CBOR integer and any other number as a CBOR float, as `@ipld/dag-cbor` does for JavaScript numbers. The spec text stays normative. `gen-unixfs-vector.mjs` repeats F7's multi-block step without ffmpeg or fpcalc, so the UnixFS profile can be checked on any machine; its leaf CIDs and root block are diagnostics that the spec does not print.
 
@@ -70,10 +70,10 @@ Each file is `{"base-secret-scan", fixture_id, generator, description, cases: [{
 | F7  | `gen-audio-pipeline-smoke.mjs`      | §5.5.1, §6.1, §6.2, §6.4        | fpcalc fingerprint (checked non-degenerate) + sha256 track_id + ffmpeg tag-strip + unixfs-v1-2025 audio CID; multi-block CID vector. The source is a 10 s chirp, since a pure sine is degenerate. Its multi-block step also runs alone, with no media toolchain, as `gen-unixfs-vector.mjs`; both share `multi-block-input.mjs`. |
 | F8  | `gen-library-address-vector.mjs`    | §3.6.1, §3.6.2                  | Address from (key, type, discriminator); `library` reproduces F3; a random discriminator; identity and labels library addresses. |
 | F9  | `gen-meta-log-vector.mjs`           | §4.8.1, §4.8.2                  | Signed identity-library entries: library, link, pin and profile PUTs and a link DEL; current state per (type, key); profile shape and growth rules. |
-| F10 | `gen-capability-vector.mjs`         | §3.5.5 – §3.5.10                | Capability, write, revocation; reference verifier with accept, inert, and reject cases, including delegation, label records under `write_label` and `prefix`, and the labels library. |
+| F10 | `gen-capability-vector.mjs`         | §3.5.4 – §3.5.10                | Capability, write, revocation; reference verifier with accept, inert, and reject cases, including delegation, label records under `write_label` and `prefix`, the labels library, and entries whose signature alone fails. `RECORD_FIXTURES_SKIP_SIGNATURE_CHECK=1` runs the mutation control: the signature cases must flip and nothing else, and no vector is written. |
 | F11 | `gen-fingerprint-vector.mjs`        | §6.1.6, §6.4.1                  | Chromaprint fingerprint decode; degenerate when one value fills 19 in 20 positions; silence (b8702767) and a pure sine reject; the chirp and music pass. |
 | F12 | `gen-label-vector.mjs`              | §2.5, §4.4.2                    | Label record keys; per-pair label state with a set, an unset, a tie broken by entry hash, and labels outliving a track DEL. |
-| F13 | `gen-entry-acceptance-vector.mjs`   | §2, §3.5, §4.1-§4.4             | Receive-side acceptance of crafted entries and access-controller chains: accepted, inert and rejected entries per delivered batch, the resulting current state, and refused libraries. |
+| F13 | `gen-entry-acceptance-vector.mjs`   | §2, §3.4, §3.5, §4.1-§4.4       | Receive-side acceptance of crafted entries and access-controller chains: accepted, inert and rejected entries per delivered batch, the resulting current state, and refused libraries. Covers signatures that are not hex, compact, empty or carry a trailing byte, and grantee runs under a capability for the envelope-type, About-shape and DEL-type cases. `RECORD_FIXTURES_SKIP_SIGNATURE_CHECK=1` runs the signature mutation control against the committed vector without writing it. |
 
 ## Toolchain pinning
 

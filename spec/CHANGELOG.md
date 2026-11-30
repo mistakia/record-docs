@@ -1,5 +1,14 @@
 # Record Protocol Specification — Changelog
 
+## v2.2.3 — 2026-11-30
+
+New vector cases, no protocol, API or node requirement change, per task user:task/record/improve-record-conformance-suite-quality.md.
+
+- **F10 signatures (§3.5.4 step 1).** The reference verifier checks each entry's signature first. Six cases are rejected for their signature alone: an owner track PUT signed over other content, a capability widened after signing, a grantee write carrying another key's signature, a label write changed within its filter after signing, a delegated grant re-dated after signing, and a revocation carrying another entry's signature. Writes citing the widened capability or the re-dated grant are rejected as descendants. A write concurrent with the badly signed revocation stays accepted, since that revocation is never effective. F10 has 355 verdicts.
+- **F13 signature encodings (§3.4.3, §3.4.4).** New case `bad-signature-encoding`: an owner entry whose signature is not hex, is in compact 64-byte form, is empty, or carries a trailing byte is rejected beside a valid control. Uppercase hex and high-S signatures stay out of the vectors until the spec rules on them.
+- **F13 grantee runs.** `envelope-type-not-track`, `about-record-bad-shape` and `recordstore-del-type-not-track` gain runs under a capability granting k=2: every non-track envelope type, a malformed or version 1 About, and every non-track DEL is rejected, each beside a control the capability allows. An owner version 1 About envelope after a valid About merges with no effect, and the valid About stays current. `del-of-other-type` is removed, since `recordstore-del-type-not-track` covers it.
+- **Mutation control.** `RECORD_FIXTURES_SKIP_SIGNATURE_CHECK=1` makes the F10 and F13 generators turn their signature check off and report which verdicts flip, without writing a vector.
+
 ## v2.2.2 — 2026-11-30
 
 New node requirement and new vectors, no protocol or API change, per task user:task/record/build-record-conformance-suite.md. Chapter 8 is version 2.2.
