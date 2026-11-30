@@ -1,5 +1,13 @@
 # Record Protocol Specification — Changelog
 
+## v2.2.2 — 2026-11-30
+
+New node requirement and new vectors, no protocol or API change, per task user:task/record/build-record-conformance-suite.md. Chapter 8 is version 2.2.
+
+- **Lock exit status (§8.4.6).** A node that cannot take its data-directory lock MUST exit with status 75. This is a new requirement, not a clarification: §8.4.6 previously required only a distinct error. The reference node already exits 75, and the desktop application relies on it to find an orphaned node.
+- **Machine-readable vectors.** JSON files now exist for F5, F7's full pipeline, F9, F10 and F11, and a new fixture F13 carries receive-side entry acceptance: which entries a node accepts, holds inert or rejects, and the resulting current state. The spec text stays normative.
+- **Conformance suite.** `conformance/` holds a black-box suite that runs any node binary against chapter 7, the §8.4 node contract and the token commands.
+
 ## v2.2.1 — 2026-11-18
 
 Client guidance, no protocol, API, or vector change, per task user:task/record/add-client-timestamp-and-idempotency-to-record-listens.md. Chapter 8 is version 2.2.

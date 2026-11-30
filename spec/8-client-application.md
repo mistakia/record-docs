@@ -1,7 +1,7 @@
 # Record Protocol Specification — Desktop Application
 
 **Version**: 2.2
-**Status**: v2.2.1-draft
+**Status**: v2.2.2-draft
 
 This chapter specifies the **desktop application** — a client that consumes a
 node's HTTP/WS API to provide a headed, interactive music-library experience.
@@ -313,8 +313,9 @@ orphan or terminate it before spawning a new child.
 
 - The node owns the lock. A node MUST take an exclusive lock on its data
   directory before opening anything in it, and hold it while running. A
-  node that cannot take the lock MUST exit with a distinct error and leave
-  the directory untouched. Locking in the node protects the directory
+  node that cannot take the lock MUST exit with status 75 and leave the
+  directory untouched, so the application can tell a held lock from any
+  other start failure (§8.4.5). Locking in the node protects the directory
   against every client and every command-line run alike, not only this
   application.
 - The lock MUST be one the operating system releases when the holding
