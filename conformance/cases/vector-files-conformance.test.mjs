@@ -10,6 +10,7 @@ import { describe, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
 const FIXTURES_DIRECTORY = fileURLToPath(new URL('../../spec/fixtures/', import.meta.url))
+const CONFORMANCE_DIRECTORY = fileURLToPath(new URL('../', import.meta.url))
 const VECTORS_DIRECTORY = join(FIXTURES_DIRECTORY, 'vectors')
 const FIXTURE_ID = /\bF\d+\b/g
 
@@ -74,5 +75,93 @@ describe('spec/fixtures/vectors language-neutral vector files', () => {
     const carried = new Set(vector_files.flatMap(({ body }) => String(body.fixture_id ?? '').match(FIXTURE_ID) ?? []))
     const missing = indexed.filter((fixture_id) => !carried.has(fixture_id))
     assert.deepEqual(missing, [], `fixture ids with no vector file: ${missing.join(', ')}`)
+  })
+})
+
+// conformance-case-map.md accounts for every record-node conformance case. Each
+// row's destination must exist: a runner row names a test title in its case
+// file, a vector row names a case in its vector file. The Counts line and the
+// Totals table must agree with the rows.
+const DISPOSITIONS = ['runner', 'vector', 'dropped']
+const CASE_ROW = /^\| (\d+) \| (.*) \| (\w+) \| (.*) \|$/
+
+const read_case_map = () => {
+  const text = readFileSync(join(CONFORMANCE_DIRECTORY, 'conformance-case-map.md'), 'utf8')
+  const [body, totals_section] = text.split(/^## Totals$/m)
+  const rows = []
+  let source_file
+  for (const line of body.split('\n')) {
+    const heading = /^## (\S+\.test\.ts)$/.exec(line)
+    if (heading !== null) { source_file = heading[1]; continue }
+    if (!/^\| \d/.test(line)) continue
+    const match = CASE_ROW.exec(line)
+    assert.ok(match !== null, `case map row does not parse: ${line}`)
+    rows.push({ source_file, line: match[1], disposition: match[3], destination: match[4] })
+  }
+  const counts = /^Counts: (\d+) runner, (\d+) vector, (\d+) dropped\./m.exec(text)
+  assert.ok(counts !== null, 'the case map has no Counts line')
+  const totals = new Map()
+  for (const line of (totals_section ?? '').split('\n')) {
+    const cells = line.split('|').slice(1, -1).map((cell) => cell.trim().replace(/\*\*/g, ''))
+    if (cells.length === 5 && /^\d+$/.test(cells[4])) totals.set(cells[0], cells.slice(1).map(Number))
+  }
+  return { rows, counts: counts.slice(1).map(Number), totals }
+}
+
+const tally = (rows) => DISPOSITIONS.map((disposition) => rows.filter((row) => row.disposition === disposition).length)
+
+describe('conformance/conformance-case-map.md', () => {
+  const { rows, counts, totals } = read_case_map()
+
+  test('every row has a known disposition and the counts agree with the rows', () => {
+    const unknown = rows.filter((row) => !DISPOSITIONS.includes(row.disposition))
+    assert.deepEqual(unknown.map((row) => `${row.source_file}:${row.line} ${row.disposition}`), [], 'rows with an unknown disposition')
+    assert.equal(rows.length, 242, 'the map does not account for 242 cases')
+    assert.deepEqual(counts, tally(rows), 'the Counts line differs from the rows')
+  })
+
+  test('the Totals table agrees with the rows', () => {
+    const files = [...new Set(rows.map((row) => row.source_file))]
+    const all_row = [...totals.keys()].find((name) => name.startsWith('all '))
+    assert.ok(all_row !== undefined, 'the Totals table has no all-files row')
+    assert.deepEqual(totals.get(all_row), [...tally(rows), rows.length], 'the Totals all-files row differs from the rows')
+    for (const file of files) {
+      const per_file = rows.filter((row) => row.source_file === file)
+      assert.deepEqual(totals.get(file), [...tally(per_file), per_file.length], `the Totals row for ${file} differs from its rows`)
+    }
+    assert.equal(totals.size, files.length + 1, 'the Totals table lists a file the map has no section for')
+  })
+
+  test('every runner row names a test title in its case file', () => {
+    const sources = new Map()
+    const missing = []
+    for (const row of rows.filter(({ disposition }) => disposition === 'runner')) {
+      const match = /^`([^`]+\.test\.mjs)`: (.+)$/.exec(row.destination)
+      if (match === null) { missing.push(`${row.source_file}:${row.line} destination does not parse`); continue }
+      const [, case_file, rest] = match
+      const title = rest.split(' — ')[0]
+      if (!sources.has(case_file)) {
+        const path = join(CONFORMANCE_DIRECTORY, 'cases', case_file)
+        sources.set(case_file, existsSync(path) ? readFileSync(path, 'utf8').replace(/\\'/g, "'") : null)
+      }
+      const source = sources.get(case_file)
+      if (source === null) missing.push(`${row.source_file}:${row.line} names missing file ${case_file}`)
+      else if (!source.includes(title)) missing.push(`${row.source_file}:${row.line} title not in ${case_file}: ${title}`)
+    }
+    assert.deepEqual(missing, [], 'runner rows whose test does not exist')
+  })
+
+  test('every vector row names a case in its vector file', () => {
+    const names_by_file = new Map(vector_files.map(({ file_name, body }) => [file_name, new Set(body.cases.map(({ name }) => name))]))
+    const missing = []
+    for (const row of rows.filter(({ disposition }) => disposition === 'vector')) {
+      const match = /^`([^`]+\.json)`: `([^`]+)`/.exec(row.destination)
+      if (match === null) { missing.push(`${row.source_file}:${row.line} destination does not parse`); continue }
+      const [, file_name, case_name] = match
+      const names = names_by_file.get(file_name)
+      if (names === undefined) missing.push(`${row.source_file}:${row.line} names missing file ${file_name}`)
+      else if (!names.has(case_name)) missing.push(`${row.source_file}:${row.line} case not in ${file_name}: ${case_name}`)
+    }
+    assert.deepEqual(missing, [], 'vector rows whose case does not exist')
   })
 })

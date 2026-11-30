@@ -8,13 +8,15 @@
 // cannot see it.
 
 import assert from 'node:assert/strict'
+import { chmod, readFile, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import { deflateSync } from 'node:zlib'
 import { after, before, describe, test } from 'node:test'
 import { setTimeout as delay } from 'node:timers/promises'
 
 import { create_api_client } from '../harness/conformance-api-client.mjs'
 import { start_loopback_node } from '../harness/conformance-loopback-network.mjs'
-import { start_node, stop_every_node } from '../harness/conformance-node-process.mjs'
+import { create_temporary_directory, start_node, stop_every_node } from '../harness/conformance-node-process.mjs'
 
 after(stop_every_node)
 
@@ -645,6 +647,79 @@ describe('§7 resolve and URL import', () => {
 
   test('§7 POST /import/url refuses a loopback URL with 400', async () => {
     assert_error(await api.request('POST', '/import/url', {}, { json: { url: 'http://127.0.0.1/track' } }), 400, 'VALIDATION_ERROR')
+  })
+})
+
+// GET /resolve through a fake yt-dlp handed to the node as ytdlp_path. The
+// fake answers three public IP-literal URLs from fixed records and logs the
+// arguments of every call, so no network is reached. Two spellings name
+// one source; the third record has no id.
+describe('[node contract] GET /resolve through ytdlp_path', () => {
+  const HOST = 'http://93.184.215.14'
+  const WATCH_URL = `${HOST}/watch?v=conformance1`
+  const SHORT_URL = `${HOST}/short/conformance1`
+  const NO_ID_URL = `${HOST}/no-id`
+  const STREAM_URL = `${HOST}/stream/conformance1.m4a`
+  const record = (fields) => JSON.stringify({ extractor: 'conformance', url: STREAM_URL, http_headers: { 'User-Agent': 'conformance' }, fulltitle: 'Conformance Sweep', duration: 5, ...fields })
+  let resolver
+  let call_log
+
+  before(async () => {
+    const directory = await create_temporary_directory('fake-ytdlp')
+    call_log = join(directory, 'calls.log')
+    const quoted = (text) => `'${text.replaceAll("'", "'\\''")}'`
+    const answer = (url, line) => `  ${quoted(url)}) printf '%s\\n' ${quoted(line)} ;;`
+    const script = join(directory, 'yt-dlp')
+    await writeFile(script, [
+      '#!/bin/sh',
+      `{ printf '%s\\n' "$@"; printf -- '--- end of call\\n'; } >> ${quoted(call_log)}`,
+      'for url do :; done',
+      'case "$url" in',
+      answer(WATCH_URL, record({ id: 'conformance1', webpage_url: WATCH_URL })),
+      answer(SHORT_URL, record({ id: 'conformance1', webpage_url: SHORT_URL, url: `${STREAM_URL}?spelling=short` })),
+      answer(NO_ID_URL, record({ webpage_url: NO_ID_URL })),
+      "  *) echo 'ERROR: Unsupported URL' >&2; exit 1 ;;",
+      'esac',
+      ''
+    ].join('\n'))
+    await chmod(script, 0o755)
+    const node = await start_node({ config: { network: false, ytdlp_path: script } })
+    resolver = create_api_client({ base_url: node.base_url })
+  })
+
+  const resolve = async (url) => await resolver.request('GET', '/resolve', {}, { query: { url }, response_type: 'text' })
+  const urls_passed = async () => (await readFile(call_log, 'utf8')).split('\n')
+
+  test('[node contract] GET /resolve through a ytdlp_path yt-dlp answers extractor and id and never the streaming url or http_headers (§2.4.2)', async () => {
+    const response = await resolve(WATCH_URL)
+    assert.equal(response.status, 200, response.body)
+    assert.ok(!response.body.includes(STREAM_URL), `the response carries the streaming url: ${response.body}`)
+    const entry = JSON.parse(response.body)
+    assert.equal(entry.extractor, 'conformance')
+    assert.equal(entry.id, 'conformance1')
+    assert.ok(!('url' in entry), JSON.stringify(entry))
+    assert.ok(!('http_headers' in entry), JSON.stringify(entry))
+    const resolver_entry_fields = ['extractor', 'id', 'fulltitle', 'thumbnail', 'artist', 'alt_title', 'upload_date', 'webpage_url', 'duration']
+    assert.deepEqual(Object.keys(entry).filter((field) => !resolver_entry_fields.includes(field)), [], `fields outside ResolverEntry: ${JSON.stringify(entry)}`)
+    assert.ok((await urls_passed()).includes(WATCH_URL), 'the fake yt-dlp was never given the URL')
+  })
+
+  test('[node contract] GET /resolve through a ytdlp_path yt-dlp gives two spellings of one source the same (extractor, id), and refuses a record with no id (§2.4.2)', async () => {
+    const [watch, short] = await Promise.all([resolve(WATCH_URL), resolve(SHORT_URL)])
+    assert.equal(watch.status, 200, watch.body)
+    assert.equal(short.status, 200, short.body)
+    const pointer = (response) => {
+      const { extractor, id } = JSON.parse(response.body)
+      return { extractor, id }
+    }
+    assert.deepEqual(pointer(watch), { extractor: 'conformance', id: 'conformance1' })
+    assert.deepEqual(pointer(short), pointer(watch))
+    // A record with no id names no source pointer, so it is never served as
+    // one: chapter 7 answers resolver output it cannot use with 502.
+    const unidentified = await resolve(NO_ID_URL)
+    assert_error({ status: unidentified.status, body: JSON.parse(unidentified.body) }, 502, 'RESOLVER_FAILED')
+    const passed = await urls_passed()
+    for (const url of [WATCH_URL, SHORT_URL, NO_ID_URL]) assert.ok(passed.includes(url), `the fake yt-dlp was never given ${url}`)
   })
 })
 

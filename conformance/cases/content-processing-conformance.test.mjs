@@ -264,6 +264,27 @@ const served_audio_file = async (session, track) => {
   return { bytes: Buffer.from(response.body), path: await write_temporary_file('served-audio', response.body) }
 }
 
+// The identity's own library at `address`, as GET /identity/libraries lists it.
+const own_library = async ({ client }, address) => {
+  const response = await client.request('GET', '/identity/libraries')
+  assert.equal(response.status, 200, JSON.stringify(response.body))
+  const library = response.body.find((item) => item.address === address)
+  assert.ok(library !== undefined, `GET /identity/libraries lists no ${address}`)
+  return library
+}
+
+const own_recordstore_address = async ({ client }) => {
+  const response = await client.request('GET', '/identity')
+  assert.equal(response.status, 200, JSON.stringify(response.body))
+  return response.body.own_library_address
+}
+
+const log_state = (library) => ({ length: library.length, heads: [...library.heads].sort() })
+
+// Events that report an entry joining a library's log.
+const APPEND_EVENT_TYPES = new Set(['track:added', 'library:replicated'])
+const append_events_since = (socket, index) => socket.events.slice(index).filter((event) => APPEND_EVENT_TYPES.has(event.type))
+
 const first_import_on_fresh_node = async (input, options) => {
   const session = await start_ingest_node(options)
   return { session, track: await import_one(session, input) }
@@ -591,16 +612,56 @@ describe('§2.10 deduplication', () => {
     assert.equal((await list_tracks(session)).total, 1)
   })
 
-  test('§2.10 [MUST] re-importing the same file adds no track and leaves its content_cid unchanged', async () => {
+  test('§2.10 [MUST] re-importing or re-adopting the same content appends nothing: the same track, content_cid, heads and length, and no track:added or library:replicated event', async () => {
     const session = await start_ingest_node()
+    const address = await own_recordstore_address(session)
     const input = await tagged_with_two_covers()
     const first = await import_one(session, input)
+    // The first import does fire track:added, so its absence below means something.
+    await session.socket.wait_for_event('track:added', { matches: (payload) => payload?.track?.id === first.id, timeout_ms: INDEX_REBUILD_TIMEOUT_MS })
+    const before = log_state(await own_library(session, address))
+    const mark = session.socket.events.length
+
     const second = await import_one(session, input)
     assert.equal(second.id, first.id)
     assert.equal(second.content_cid, first.content_cid)
+    assert.deepEqual(log_state(await own_library(session, address)), before, 'the re-import changed the library log')
+
+    const adopted = await session.client.request('POST', '/tracks', {}, { json: { content_cid: first.content_cid } })
+    assert.equal(adopted.status, 200, JSON.stringify(adopted.body))
+    assert.equal(adopted.body.id, first.id)
+    assert.equal(adopted.body.content_cid, first.content_cid)
+    assert.deepEqual(log_state(await own_library(session, address)), before, 'the re-adopt changed the library log')
+
     const listed = await list_tracks(session)
     assert.equal(listed.total, 1)
     assert.equal(listed.items[0].content_cid, first.content_cid)
+    assert.deepEqual(append_events_since(session.socket, mark), [])
+  })
+
+  test('§2.10 [MUST] adopting a track into a second own library appends one entry there and leaves the first library unchanged', async () => {
+    const session = await start_ingest_node()
+    const first_address = await own_recordstore_address(session)
+    const track = await import_one(session, F7_CHIRP_PATH)
+    const created = await session.client.request('POST', '/identity/libraries', {}, { json: { name: 'Conformance Second Library' } })
+    assert.equal(created.status, 201, JSON.stringify(created.body))
+    const second_address = created.body.address
+    const first_before = log_state(await own_library(session, first_address))
+    const second_before = log_state(await own_library(session, second_address))
+
+    const adopted = await session.client.request('POST', '/tracks', {}, { json: { content_cid: track.content_cid, library_address: second_address } })
+    assert.equal(adopted.status, 200, JSON.stringify(adopted.body))
+    assert.equal(adopted.body.id, track.id)
+    assert.equal(adopted.body.content_cid, track.content_cid)
+
+    const second_after = await own_library(session, second_address)
+    assert.equal(second_after.length, second_before.length + 1, 'the adopt did not append one entry to the second library')
+    assert.notDeepEqual(log_state(second_after).heads, second_before.heads)
+    assert.equal(second_after.track_count, 1)
+    assert.deepEqual(log_state(await own_library(session, first_address)), first_before, 'the adopt changed the first library')
+    const in_second = await session.client.request('GET', '/tracks', {}, { query: { library_addresses: second_address } })
+    assert.equal(in_second.status, 200, JSON.stringify(in_second.body))
+    assert.deepEqual(in_second.body.items.map((item) => [item.id, item.content_cid]), [[track.id, track.content_cid]])
   })
 })
 
