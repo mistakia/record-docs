@@ -25,7 +25,7 @@ permissions:
 env:
   # The reference node the suite must pass against. Bump it when a record-node
   # fix lands; its cli/fetch-toolchain.sh also supplies ffmpeg and fpcalc.
-  RECORD_NODE_COMMIT: 2c82c0d78293a83dc45f856170a043985209e7ce
+  RECORD_NODE_COMMIT: 908a4fbc14ebb16c5e30bb9896b058318c62f59f
 
 jobs:
   vectors:
