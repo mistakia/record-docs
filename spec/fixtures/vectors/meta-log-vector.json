@@ -1,0 +1,475 @@
+{
+  "base-secret-scan": "declared-fixture",
+  "fixture_id": "F9",
+  "generator": "gen-meta-log-vector.mjs",
+  "description": "Identity library records (§4.8): a ten-entry chain and its current state per (type, key) with terminal library retirement, then the canonical CIDv1 base32 form of an audio cid a pin keys on (`pin key:` cases), then malformed records that are rejected and tolerated records that are accepted, each a payload with expected `well_formed`.",
+  "cases": [
+    {
+      "name": "identity-library-chain",
+      "inputs": {
+        "library": "/record/zBwWX5yfKGoxN42dyykh9tRxq4CjbydSPBpNkVzLe5bmjCRib33F7AiUsRGchrTCgvjDvRVJsC89Rv7Wfk17n8sqMkEFx/identity",
+        "entries": [
+          {
+            "entry_hash": "zBwWX6yJT8sDseJEr3iaGgYqsKiejaKBizBNPiSDeoV2yXHjkXXqcHL6JYF7xqGy5m9WQT1scdXRmh3BLoq7xp8K7VLZC",
+            "signed": {
+              "id": "/record/zBwWX5yfKGoxN42dyykh9tRxq4CjbydSPBpNkVzLe5bmjCRib33F7AiUsRGchrTCgvjDvRVJsC89Rv7Wfk17n8sqMkEFx/identity",
+              "payload": {
+                "op": "PUT",
+                "key": "4e44c1dc1a37e40a1305a7d88f3b49c0e83969c9d0319da7a64afeb25817a742",
+                "value": {
+                  "type": "library",
+                  "v": 1,
+                  "timestamp": 1700000000000,
+                  "address": "/record/zBwWX6eaeb5ZhToR5AL62215fMiLTZYAtYpnDcBCebF4PJiLWK2n8MnGCArMMZc3nbLvaCGsg51etXpMrdVH5rgd9DUf8/library"
+                }
+              },
+              "next": [],
+              "refs": [],
+              "v": 2,
+              "clock": {
+                "id": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+                "time": 1
+              },
+              "key": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+              "sig": "3045022100ea8e16292a7e3b578446968909767d960a61dd7e6d49c058c99266a7e8c72e3a022030d6e8d687e4e6c034a979f766509709db77e9367db6ba708c9da047b66f0efa"
+            }
+          },
+          {
+            "entry_hash": "zBwWX6tGPpW4hsRc5AhPJJhFVopAeJXmjzj9zm1aXrvnoUo9XdGZ2gRiAcmSFdovBmfHnC8rc4ny59uWSrJGAz93gdT1J",
+            "signed": {
+              "id": "/record/zBwWX5yfKGoxN42dyykh9tRxq4CjbydSPBpNkVzLe5bmjCRib33F7AiUsRGchrTCgvjDvRVJsC89Rv7Wfk17n8sqMkEFx/identity",
+              "payload": {
+                "op": "PUT",
+                "key": "44e0503288f4e7a9b4cebac942aa73ff5a00984a99888cd2ab96397dd41ef6f2",
+                "value": {
+                  "type": "link",
+                  "v": 1,
+                  "timestamp": 1700000000001,
+                  "address": "/record/zBwWX9A7Fie7TaPjfEDEGSSnRog37M3xbwTqd9pGv6kRx4ZPNcas45fXCq9kUYXRDxwTxHgnMA11NnN58e1B9isjufNQk/library",
+                  "alias": "friend"
+                }
+              },
+              "next": [
+                "zBwWX6yJT8sDseJEr3iaGgYqsKiejaKBizBNPiSDeoV2yXHjkXXqcHL6JYF7xqGy5m9WQT1scdXRmh3BLoq7xp8K7VLZC"
+              ],
+              "refs": [],
+              "v": 2,
+              "clock": {
+                "id": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+                "time": 2
+              },
+              "key": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+              "sig": "3044022040afed16868c8c583e764a0b5aa82cbc4adc3aaa4e4989243101ee622ae231150220737a48d0837f546b1928bbb8cade6d58eae9b98d1b96342a074298ab7c647084"
+            }
+          },
+          {
+            "entry_hash": "zBwWX7isyhFyCGzkHqmj5XZ4Auq7rss84UsPqtb4LCXsJmJwschU9Nnpn9PkBkFnSNFX2dA8t55QbMFfmyNZUu1HmFkuB",
+            "signed": {
+              "id": "/record/zBwWX5yfKGoxN42dyykh9tRxq4CjbydSPBpNkVzLe5bmjCRib33F7AiUsRGchrTCgvjDvRVJsC89Rv7Wfk17n8sqMkEFx/identity",
+              "payload": {
+                "op": "PUT",
+                "key": "ea317d7b780354af3f9a5ec60689f04b2c8accc9f71f614d07ebbb3ae32b27a3",
+                "value": {
+                  "type": "pin",
+                  "v": 1,
+                  "timestamp": 1700000000002,
+                  "cid": "bafkreiadbncfqhr7bpdxib72v44vrxtyvfnsk6yuow7quzo4jjo7iwtvbi"
+                }
+              },
+              "next": [
+                "zBwWX6tGPpW4hsRc5AhPJJhFVopAeJXmjzj9zm1aXrvnoUo9XdGZ2gRiAcmSFdovBmfHnC8rc4ny59uWSrJGAz93gdT1J"
+              ],
+              "refs": [],
+              "v": 2,
+              "clock": {
+                "id": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+                "time": 3
+              },
+              "key": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+              "sig": "3045022100ab13d2c06efb2b2b968ca265ebb8634494e388942298c8972c79ac14f95de06b022005b73b28a3a417b920f705a6b1ccbd47f292b00bfbd36270456881f81c46b373"
+            }
+          },
+          {
+            "entry_hash": "zBwWX94oXV3jxM3ZchvB6FVBDJ6va4BhRvLinaHkaMGKcTrmV5fJDYtJXFGXMxB4Sra39YT1ugrBTrWjAzKtYdTV2RRSE",
+            "signed": {
+              "id": "/record/zBwWX5yfKGoxN42dyykh9tRxq4CjbydSPBpNkVzLe5bmjCRib33F7AiUsRGchrTCgvjDvRVJsC89Rv7Wfk17n8sqMkEFx/identity",
+              "payload": {
+                "op": "DEL",
+                "key": "44e0503288f4e7a9b4cebac942aa73ff5a00984a99888cd2ab96397dd41ef6f2",
+                "value": {
+                  "type": "link",
+                  "timestamp": 1700000000003
+                }
+              },
+              "next": [
+                "zBwWX7isyhFyCGzkHqmj5XZ4Auq7rss84UsPqtb4LCXsJmJwschU9Nnpn9PkBkFnSNFX2dA8t55QbMFfmyNZUu1HmFkuB"
+              ],
+              "refs": [],
+              "v": 2,
+              "clock": {
+                "id": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+                "time": 4
+              },
+              "key": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+              "sig": "3044022072563fabbbde68d3cc02cb3be2b9d7ef783c67e22088cd04f1c49dcee03e7f27022062877af78501fd4d545ae8f1a88ef95a47d824ed0dba415aa06e1a76292a2edc"
+            }
+          },
+          {
+            "entry_hash": "zBwWX6nT9Emb12f1Rxneu5RsNzeydWpBKjKeyyzrZ15CWZK1TxUEsLYh86ViLDkdXQVJRGpzhggZr3xMRF32LMHgt1Xfa",
+            "signed": {
+              "id": "/record/zBwWX5yfKGoxN42dyykh9tRxq4CjbydSPBpNkVzLe5bmjCRib33F7AiUsRGchrTCgvjDvRVJsC89Rv7Wfk17n8sqMkEFx/identity",
+              "payload": {
+                "op": "PUT",
+                "key": "6f73206059a7099abe473ee120534cdb786bd8ec819da4762a5f97275a5e0583",
+                "value": {
+                  "type": "library",
+                  "v": 1,
+                  "timestamp": 1700000000004,
+                  "address": "/record/zBwWX9z7TWUE6xdpijU6cLpby3exmcRCZVoZPsdoLRaKHjUUhzzrU3b96mRnof7oiUUwsGasZfr5gtJ8fuCdrv4Wk8Dtm/q4ht7nxk2mzv6wrd3pjc5bfgya"
+                }
+              },
+              "next": [
+                "zBwWX94oXV3jxM3ZchvB6FVBDJ6va4BhRvLinaHkaMGKcTrmV5fJDYtJXFGXMxB4Sra39YT1ugrBTrWjAzKtYdTV2RRSE"
+              ],
+              "refs": [],
+              "v": 2,
+              "clock": {
+                "id": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+                "time": 5
+              },
+              "key": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+              "sig": "30450221008d02fa95ff108729deef1853adfb17f45f799642e6e939c532b357e4dd4bf55d02207e2e9af45d7b64cbe6fa6b06d34206059ea76c8d028cb2aad59b9f5bd9aa2261"
+            }
+          },
+          {
+            "entry_hash": "zBwWX5fV5s75PvpNVUkMnDLLyPZa6ZjX7Bn3muUZXojLYrMMyZTZNRhdkeePDfnfNLGvUiQSh91vmHfSfoF3gHPKQG3zH",
+            "signed": {
+              "id": "/record/zBwWX5yfKGoxN42dyykh9tRxq4CjbydSPBpNkVzLe5bmjCRib33F7AiUsRGchrTCgvjDvRVJsC89Rv7Wfk17n8sqMkEFx/identity",
+              "payload": {
+                "op": "PUT",
+                "key": "6f73206059a7099abe473ee120534cdb786bd8ec819da4762a5f97275a5e0583",
+                "value": {
+                  "type": "link",
+                  "v": 1,
+                  "timestamp": 1700000000005,
+                  "address": "/record/zBwWX9z7TWUE6xdpijU6cLpby3exmcRCZVoZPsdoLRaKHjUUhzzrU3b96mRnof7oiUUwsGasZfr5gtJ8fuCdrv4Wk8Dtm/q4ht7nxk2mzv6wrd3pjc5bfgya"
+                }
+              },
+              "next": [
+                "zBwWX6nT9Emb12f1Rxneu5RsNzeydWpBKjKeyyzrZ15CWZK1TxUEsLYh86ViLDkdXQVJRGpzhggZr3xMRF32LMHgt1Xfa"
+              ],
+              "refs": [],
+              "v": 2,
+              "clock": {
+                "id": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+                "time": 6
+              },
+              "key": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+              "sig": "304402206fdd0ac3bc87854d40a0b0852d4cbb577de483d0efb81e2486b220cad9362aa40220355116fe219e5970a005cf1ac4981b1640d37e4d0829541bfed1f0a3d4f3c82d"
+            }
+          },
+          {
+            "entry_hash": "zBwWX7oAf1DHnFTE7QYm6qkeuAeBjEU3D8JUGz3DjKoK5psbmpFBa2AZvBtb5TLMAhDEvtN3P1cbEzPx1Rufey7i9CFk7",
+            "signed": {
+              "id": "/record/zBwWX5yfKGoxN42dyykh9tRxq4CjbydSPBpNkVzLe5bmjCRib33F7AiUsRGchrTCgvjDvRVJsC89Rv7Wfk17n8sqMkEFx/identity",
+              "payload": {
+                "op": "DEL",
+                "key": "6f73206059a7099abe473ee120534cdb786bd8ec819da4762a5f97275a5e0583",
+                "value": {
+                  "type": "link",
+                  "timestamp": 1700000000006
+                }
+              },
+              "next": [
+                "zBwWX5fV5s75PvpNVUkMnDLLyPZa6ZjX7Bn3muUZXojLYrMMyZTZNRhdkeePDfnfNLGvUiQSh91vmHfSfoF3gHPKQG3zH"
+              ],
+              "refs": [],
+              "v": 2,
+              "clock": {
+                "id": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+                "time": 7
+              },
+              "key": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+              "sig": "3045022100dca80b042b4fe94c6877e6dacc36e55311a60eaaab567d36db89ba3b903c8b8a02205ded235986ef7fc54670a03ed7ff045be88e5a6a1bf7785060be19e619d6c6e8"
+            }
+          },
+          {
+            "entry_hash": "zBwWX9yYbHJniPuFXdbbF2SUbXMwzr8Y5LeCCx2bd95XXerVaG48aLmv7EdPFoq8LqGSdLqHqY3TbbBKFmh5cktm6kFut",
+            "signed": {
+              "id": "/record/zBwWX5yfKGoxN42dyykh9tRxq4CjbydSPBpNkVzLe5bmjCRib33F7AiUsRGchrTCgvjDvRVJsC89Rv7Wfk17n8sqMkEFx/identity",
+              "payload": {
+                "op": "DEL",
+                "key": "6f73206059a7099abe473ee120534cdb786bd8ec819da4762a5f97275a5e0583",
+                "value": {
+                  "type": "library",
+                  "timestamp": 1700000000007
+                }
+              },
+              "next": [
+                "zBwWX7oAf1DHnFTE7QYm6qkeuAeBjEU3D8JUGz3DjKoK5psbmpFBa2AZvBtb5TLMAhDEvtN3P1cbEzPx1Rufey7i9CFk7"
+              ],
+              "refs": [],
+              "v": 2,
+              "clock": {
+                "id": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+                "time": 8
+              },
+              "key": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+              "sig": "3044022064013bdd624b427cf8915a4eeb014d3f46a47a8162baf5ffe252eab1fa3c4227022026aee968063fb4789253216f1b547fb2ffc048fb2cea01f924e5d21a225785ab"
+            }
+          },
+          {
+            "entry_hash": "zBwWX59zuffDARffT9ABnjKm5xPUgtPqQtvFbz8Ev9drgkjkymfcPaeEueMaCXpcHSF717C9hZUzYfUwtLKSv3Dxa16nk",
+            "signed": {
+              "id": "/record/zBwWX5yfKGoxN42dyykh9tRxq4CjbydSPBpNkVzLe5bmjCRib33F7AiUsRGchrTCgvjDvRVJsC89Rv7Wfk17n8sqMkEFx/identity",
+              "payload": {
+                "op": "PUT",
+                "key": "6f73206059a7099abe473ee120534cdb786bd8ec819da4762a5f97275a5e0583",
+                "value": {
+                  "type": "library",
+                  "v": 1,
+                  "timestamp": 1700000000008,
+                  "address": "/record/zBwWX9z7TWUE6xdpijU6cLpby3exmcRCZVoZPsdoLRaKHjUUhzzrU3b96mRnof7oiUUwsGasZfr5gtJ8fuCdrv4Wk8Dtm/q4ht7nxk2mzv6wrd3pjc5bfgya"
+                }
+              },
+              "next": [
+                "zBwWX9yYbHJniPuFXdbbF2SUbXMwzr8Y5LeCCx2bd95XXerVaG48aLmv7EdPFoq8LqGSdLqHqY3TbbBKFmh5cktm6kFut"
+              ],
+              "refs": [],
+              "v": 2,
+              "clock": {
+                "id": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+                "time": 9
+              },
+              "key": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+              "sig": "3044022016b05127ff3f1f76530f7f95aa1f757117eaed9ed04ad39604488d9af4439e9f02200463e5c2f2ae529cf3daec88e9e676e21da8668e7989aa642b2c455491a0da6c"
+            }
+          },
+          {
+            "entry_hash": "zBwWX9CDL9zdEjBGKyj9XoXktTPNQSegzptAUZhajZWFGSXYQy6D91RKguCdt2rvdW9bzbP8M98C4SkZDr2YHA4kqv4eb",
+            "signed": {
+              "id": "/record/zBwWX5yfKGoxN42dyykh9tRxq4CjbydSPBpNkVzLe5bmjCRib33F7AiUsRGchrTCgvjDvRVJsC89Rv7Wfk17n8sqMkEFx/identity",
+              "payload": {
+                "op": "PUT",
+                "key": "1900eab6c028483d7126599ee6f50de0d27907b5c65fa90524580b4b0f9852b0",
+                "value": {
+                  "type": "profile",
+                  "v": 1,
+                  "timestamp": 1700000000009,
+                  "name": "Test",
+                  "bio": "A fixture identity.",
+                  "avatar": "bafkreiadbncfqhr7bpdxib72v44vrxtyvfnsk6yuow7quzo4jjo7iwtvbi"
+                }
+              },
+              "next": [
+                "zBwWX59zuffDARffT9ABnjKm5xPUgtPqQtvFbz8Ev9drgkjkymfcPaeEueMaCXpcHSF717C9hZUzYfUwtLKSv3Dxa16nk"
+              ],
+              "refs": [],
+              "v": 2,
+              "clock": {
+                "id": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+                "time": 10
+              },
+              "key": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+              "sig": "304402205719b61ef2d71b386dca6d37c730df7c7e435f07ca7e81dfb75a61f1f99cd1700220473e3fcaf82d5f68ae0ba8d743908b1865ae21e7cf366902198127a189e3bd43"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "current_state": [
+          {
+            "type": "library",
+            "key": "4e44c1dc1a37e40a1305a7d88f3b49c0e83969c9d0319da7a64afeb25817a742",
+            "state": "PUT"
+          },
+          {
+            "type": "link",
+            "key": "44e0503288f4e7a9b4cebac942aa73ff5a00984a99888cd2ab96397dd41ef6f2",
+            "state": "DEL"
+          },
+          {
+            "type": "library",
+            "key": "6f73206059a7099abe473ee120534cdb786bd8ec819da4762a5f97275a5e0583",
+            "state": "retired"
+          },
+          {
+            "type": "link",
+            "key": "6f73206059a7099abe473ee120534cdb786bd8ec819da4762a5f97275a5e0583",
+            "state": "DEL"
+          },
+          {
+            "type": "pin",
+            "key": "ea317d7b780354af3f9a5ec60689f04b2c8accc9f71f614d07ebbb3ae32b27a3",
+            "state": "PUT"
+          },
+          {
+            "type": "profile",
+            "key": "1900eab6c028483d7126599ee6f50de0d27907b5c65fa90524580b4b0f9852b0",
+            "state": "PUT"
+          }
+        ],
+        "state_before_second_library_retired": [
+          {
+            "type": "library",
+            "key": "6f73206059a7099abe473ee120534cdb786bd8ec819da4762a5f97275a5e0583",
+            "state": "PUT"
+          },
+          {
+            "type": "link",
+            "key": "6f73206059a7099abe473ee120534cdb786bd8ec819da4762a5f97275a5e0583",
+            "state": "DEL"
+          }
+        ]
+      }
+    },
+    {
+      "name": "pin key: canonical form of a base58btc audio cid",
+      "inputs": {
+        "cid": "zb2rhWrAP3dch4trZWGArAEEN8mqFPhsQ2Jojbedxdq8MtCgH"
+      },
+      "expected": {
+        "canonical_cid": "bafkreiadbncfqhr7bpdxib72v44vrxtyvfnsk6yuow7quzo4jjo7iwtvbi",
+        "pin_key": "ea317d7b780354af3f9a5ec60689f04b2c8accc9f71f614d07ebbb3ae32b27a3"
+      }
+    },
+    {
+      "name": "pin key: canonical form of a canonical cid",
+      "inputs": {
+        "cid": "bafkreiadbncfqhr7bpdxib72v44vrxtyvfnsk6yuow7quzo4jjo7iwtvbi"
+      },
+      "expected": {
+        "canonical_cid": "bafkreiadbncfqhr7bpdxib72v44vrxtyvfnsk6yuow7quzo4jjo7iwtvbi",
+        "pin_key": "ea317d7b780354af3f9a5ec60689f04b2c8accc9f71f614d07ebbb3ae32b27a3"
+      }
+    },
+    {
+      "name": "reject: pin whose cid is not canonical",
+      "inputs": {
+        "payload": {
+          "op": "PUT",
+          "key": "7a9c040abc890811f030929bb31c9d558b56fd32922178412e4adaf092cddb33",
+          "value": {
+            "type": "pin",
+            "v": 1,
+            "timestamp": 1700000000000,
+            "cid": "zb2rhWrAP3dch4trZWGArAEEN8mqFPhsQ2Jojbedxdq8MtCgH"
+          }
+        }
+      },
+      "expected": {
+        "well_formed": false
+      }
+    },
+    {
+      "name": "reject: link whose alias exceeds 128 bytes",
+      "inputs": {
+        "payload": {
+          "op": "PUT",
+          "key": "44e0503288f4e7a9b4cebac942aa73ff5a00984a99888cd2ab96397dd41ef6f2",
+          "value": {
+            "type": "link",
+            "v": 1,
+            "timestamp": 1700000000000,
+            "address": "/record/zBwWX9A7Fie7TaPjfEDEGSSnRog37M3xbwTqd9pGv6kRx4ZPNcas45fXCq9kUYXRDxwTxHgnMA11NnN58e1B9isjufNQk/library",
+            "alias": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          }
+        }
+      },
+      "expected": {
+        "well_formed": false
+      }
+    },
+    {
+      "name": "reject: profile DEL",
+      "inputs": {
+        "payload": {
+          "op": "DEL",
+          "key": "1900eab6c028483d7126599ee6f50de0d27907b5c65fa90524580b4b0f9852b0",
+          "value": {
+            "type": "profile",
+            "timestamp": 1700000000000
+          }
+        }
+      },
+      "expected": {
+        "well_formed": false
+      }
+    },
+    {
+      "name": "reject: profile avatar that is a URL",
+      "inputs": {
+        "payload": {
+          "op": "PUT",
+          "key": "1900eab6c028483d7126599ee6f50de0d27907b5c65fa90524580b4b0f9852b0",
+          "value": {
+            "type": "profile",
+            "v": 1,
+            "timestamp": 1700000000000,
+            "avatar": "https://example.com/a.png"
+          }
+        }
+      },
+      "expected": {
+        "well_formed": false
+      }
+    },
+    {
+      "name": "reject: profile name over 128 bytes",
+      "inputs": {
+        "payload": {
+          "op": "PUT",
+          "key": "1900eab6c028483d7126599ee6f50de0d27907b5c65fa90524580b4b0f9852b0",
+          "value": {
+            "type": "profile",
+            "v": 1,
+            "timestamp": 1700000000000,
+            "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          }
+        }
+      },
+      "expected": {
+        "well_formed": false
+      }
+    },
+    {
+      "name": "accept: profile with an undefined field",
+      "inputs": {
+        "payload": {
+          "op": "PUT",
+          "key": "1900eab6c028483d7126599ee6f50de0d27907b5c65fa90524580b4b0f9852b0",
+          "value": {
+            "type": "profile",
+            "v": 1,
+            "timestamp": 1700000000000,
+            "name": "Test",
+            "pronouns": "they"
+          }
+        }
+      },
+      "expected": {
+        "well_formed": true
+      }
+    },
+    {
+      "name": "accept: profile of a later version",
+      "inputs": {
+        "payload": {
+          "op": "PUT",
+          "key": "1900eab6c028483d7126599ee6f50de0d27907b5c65fa90524580b4b0f9852b0",
+          "value": {
+            "type": "profile",
+            "v": 2,
+            "timestamp": 1700000000000,
+            "display": {
+              "name": "Test"
+            }
+          }
+        }
+      },
+      "expected": {
+        "well_formed": true
+      }
+    }
+  ]
+}

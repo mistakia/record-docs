@@ -173,10 +173,37 @@ const childNextIsString = typeof decode(childSignedCbor).next[0] === 'string'
 console.log('\n  Child next[0] decodes as a string (no tag 42)    : ' + (childNextIsString ? 'PASS' : 'FAIL'))
 if (!childNextIsString) process.exit(1)
 
+// --- §3.4.1 / §3.4.2 / §3.4.5 signing-input and verification cases ---
+//
+// A stray `hash` on the unsigned entry never reaches the signing input: the
+// signer drops it, so the digest is the F0 digest. Map key order in the input
+// object does not change the dag-cbor bytes. Verification accepts the F0
+// signed entry and refuses it once a signed field (clock.time) changes.
+
+const { hash: _stray, ...strayStripped } = { ...unsigned, hash: signedCid }
+const strayCbor = encode(strayStripped)
+const reordered = { clock: unsigned.clock, v: unsigned.v, refs: unsigned.refs, next: unsigned.next, payload: unsigned.payload, id: unsigned.id }
+const reorderedCbor = encode(reordered)
+const verifySigned = (entry) => {
+  const { key, sig, ...rest } = entry
+  return secp256k1.verify(secp256k1.Signature.fromBytes(Buffer.from(sig, 'hex'), 'der').toBytes('compact'), sha256(encode(rest)), Buffer.from(key, 'hex'))
+}
+const tampered = { ...signed, clock: { ...signed.clock, time: 2 } }
+const extraChecks = [
+  ['a stray hash is dropped from the signing input', bytesToHex(strayCbor) === bytesToHex(cbor)],
+  ['reordered keys encode to the same dag-cbor bytes', bytesToHex(reorderedCbor) === bytesToHex(cbor)],
+  ['the F0 unsigned entry is 468 bytes', cbor.length === 468],
+  ['the F0 signed entry verifies', verifySigned(signed)],
+  ['the F0 signed entry with clock.time 2 does not verify', !verifySigned(tampered)]
+]
+console.log('')
+for (const [label, ok] of extraChecks) console.log('  ' + (ok ? 'PASS' : 'FAIL') + ': ' + label)
+if (extraChecks.some(([, ok]) => !ok)) process.exit(1)
+
 write_vector_file({
   generator_url: import.meta.url,
   fixture_id: 'F0, F4',
-  description: 'Entry signing (§3.4.5): ECDSA secp256k1 over sha256(dag-cbor(unsigned)) with the signer prehashing again, low-S DER; signed-entry and child-entry hashes (§4.1.1, §4.1.2).',
+  description: 'Entry signing (§3.4.5): ECDSA secp256k1 over sha256(dag-cbor(unsigned)) with the signer prehashing again, low-S DER; signed-entry and child-entry hashes (§4.1.1, §4.1.2). Signing-input cases (§3.4.1, §3.4.2) give an unsigned entry, a stray `hash` field included or its keys reordered, and expect the signing-input bytes and digest, which a stray `hash` never changes. Verification cases give a signed entry and expect `valid` true or false.',
   cases: [
     {
       name: 'signing',
@@ -192,6 +219,18 @@ write_vector_file({
       name: 'child-entry',
       inputs: { private_key_hex: TEST_PRIV_HEX, unsigned_entry: childUnsigned },
       expected: { unsigned_cbor_hex: bytesToHex(childCbor), signature_der_hex: bytesToHex(childSigDer), signed_cbor_hex: bytesToHex(childSignedCbor), entry_hash: childCid }
-    }
+    },
+    {
+      name: 'unsigned-entry-stray-hash',
+      inputs: { unsigned_entry: { ...unsigned, hash: signedCid } },
+      expected: { unsigned_cbor_hex: bytesToHex(strayCbor), sha256_hex: bytesToHex(sha256(strayCbor)) }
+    },
+    {
+      name: 'unsigned-entry-reordered-keys',
+      inputs: { unsigned_entry: reordered },
+      expected: { unsigned_cbor_hex: bytesToHex(reorderedCbor), sha256_hex: bytesToHex(sha256(reorderedCbor)) }
+    },
+    { name: 'f0-signature-verifies', inputs: { signed_entry: signed }, expected: { valid: true } },
+    { name: 'f0-tampered-clock-fails-verification', inputs: { signed_entry: tampered }, expected: { valid: false } }
   ]
 })

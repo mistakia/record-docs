@@ -2,7 +2,7 @@
   "base-secret-scan": "declared-fixture",
   "fixture_id": "F8",
   "generator": "gen-library-address-vector.mjs",
-  "description": "Library address derivation (§3.6.1, §3.6.2) from (key, library type, discriminator).",
+  "description": "Library address derivation (§3.6.1, §3.6.2) from (key, library type, discriminator). Key cases (§3.1) give a non-compressed encoding of the same key and expect `valid` false: a chain or entry naming it is refused. Address cases (§3.6) give an address string and expect `valid`, with its manifest CID and name when it parses.",
   "cases": [
     {
       "name": "recordstore-library",
@@ -72,6 +72,71 @@
         "wrapper_cid": "zBwWX8Yoh5RwS7v61cXCk96SXiE7dexudEawmsr2DFswc14YmqPCfZ7w6Tf818jMAj6nSC1L14FL8dccFw5Cvh6D29RNC",
         "manifest_cid": "zBwWX8NMGhVpD5UkPV6zKreKiHBNEUdK7FfgN3fpYn3aJiKxVFytYouYKFEiLvv3VqZCpTRhxcU7ekjWjJki9tXbfwm8U",
         "address": "/record/zBwWX8NMGhVpD5UkPV6zKreKiHBNEUdK7FfgN3fpYn3aJiKxVFytYouYKFEiLvv3VqZCpTRhxcU7ekjWjJki9tXbfwm8U/labels"
+      }
+    },
+    {
+      "name": "uncompressed-key-refused",
+      "inputs": {
+        "public_key_hex": "0479be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798483ada7726a3c4655da4fbfc0e1108a8fd17b448a68554199c47d08ffb10d4b8"
+      },
+      "expected": {
+        "valid": false
+      }
+    },
+    {
+      "name": "hybrid-key-refused",
+      "inputs": {
+        "public_key_hex": "0679be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798483ada7726a3c4655da4fbfc0e1108a8fd17b448a68554199c47d08ffb10d4b8"
+      },
+      "expected": {
+        "valid": false
+      }
+    },
+    {
+      "name": "uppercase-key-refused",
+      "inputs": {
+        "public_key_hex": "0279BE667EF9DCBBAC55A06295CE870B07029BFCDB2DCE28D959F2815B16F81798"
+      },
+      "expected": {
+        "valid": false
+      }
+    },
+    {
+      "name": "address-form-parses",
+      "inputs": {
+        "address": "/record/zBwWX8hPSdX2CUCLhf5APWXXhvd6m8dJYRh3gMmBKgXSus9fzcAt53xv1oPVNs2W1QaPxTZusuGEwmvu5kJ4p2pwa614H/my-library"
+      },
+      "expected": {
+        "valid": true,
+        "manifest_cid": "zBwWX8hPSdX2CUCLhf5APWXXhvd6m8dJYRh3gMmBKgXSus9fzcAt53xv1oPVNs2W1QaPxTZusuGEwmvu5kJ4p2pwa614H",
+        "name": "my-library"
+      }
+    },
+    {
+      "name": "address-wrong-prefix-refused",
+      "inputs": {
+        "address": "/orbitdb/zBwWX8hPSdX2CUCLhf5APWXXhvd6m8dJYRh3gMmBKgXSus9fzcAt53xv1oPVNs2W1QaPxTZusuGEwmvu5kJ4p2pwa614H/my-library"
+      },
+      "expected": {
+        "valid": false
+      }
+    },
+    {
+      "name": "address-without-name-refused",
+      "inputs": {
+        "address": "/record/zBwWX8hPSdX2CUCLhf5APWXXhvd6m8dJYRh3gMmBKgXSus9fzcAt53xv1oPVNs2W1QaPxTZusuGEwmvu5kJ4p2pwa614H"
+      },
+      "expected": {
+        "valid": false
+      }
+    },
+    {
+      "name": "address-manifest-not-a-cid-refused",
+      "inputs": {
+        "address": "/record/not-a-cid/library"
+      },
+      "expected": {
+        "valid": false
       }
     }
   ]

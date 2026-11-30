@@ -23,6 +23,7 @@
  */
 
 import { createHash } from 'node:crypto'
+import { write_vector_file } from './write-vector-file.mjs'
 
 // Chromaprint compressed format: URL-safe base64 without padding of
 // [algorithm byte][24-bit big-endian count][3-bit normal bits][5-bit exceptions].
@@ -137,12 +138,16 @@ const equal_of_20 = (k) => [...Array(k).fill(SILENCE_VALUE), ...Array.from({ len
 
 const cases = [
   { label: 'silence (track id b8702767...)', fingerprint: SILENCE_FINGERPRINT, expected: true },
-  { label: '§6.1.5 sine', fingerprint: F7_FINGERPRINT, expected: true },
-  { label: '§6.1.5 chirp', fingerprint: CHIRP_FINGERPRINT, expected: false },
+  { label: 'v1.0 sine (§6.1.5)', fingerprint: F7_FINGERPRINT, expected: true },
+  { label: 'v1.1 chirp (§6.1.5)', fingerprint: CHIRP_FINGERPRINT, expected: false },
   { label: 'demo track (music)', fingerprint: MUSIC_FINGERPRINT, expected: false },
   { label: '19 of 20 values equal', fingerprint: encode_fingerprint(equal_of_20(19)), expected: true },
-  { label: '18 of 20 values equal', fingerprint: encode_fingerprint(equal_of_20(18)), expected: false }
+  { label: '18 of 20 values equal', fingerprint: encode_fingerprint(equal_of_20(18)), expected: false },
+  { label: '0 values', fingerprint: encode_fingerprint([]), expected: true }
 ]
+// §6.4.1: an empty fingerprint string is rejected and has no track id;
+// sha256("") is never a fallback.
+const EMPTY_CASE = { label: 'empty string (no track id)', fingerprint: '', expected: true }
 
 console.log('=== §6.1.6 Degenerate Fingerprint Vector ===\n')
 let all_pass = true
@@ -178,3 +183,21 @@ for (const c of cases) {
 
 console.log('\nOverall:', all_pass ? 'PASS' : 'FAIL')
 if (!all_pass) process.exit(1)
+
+write_vector_file({
+  generator_url: import.meta.url,
+  fixture_id: 'F11',
+  description: 'Degenerate fingerprints (§6.1.6, §6.4.1 step 1): a Chromaprint string is degenerate when empty or when its most common 32-bit value fills at least 19 in 20 positions; a degenerate fingerprint is rejected. The track id is sha256 of the fingerprint\'s UTF-8 bytes; the empty string has none (`track_id` null), so sha256 of the empty string is never a fallback. Every non-empty case decodes to `value_count` values and re-encodes to the same string.',
+  cases: [...cases.map((c) => {
+    const { values } = decode_fingerprint(c.fingerprint)
+    return {
+      name: c.label,
+      inputs: { fingerprint: c.fingerprint },
+      expected: { degenerate: c.expected, track_id: sha256_hex(c.fingerprint), value_count: values.length, distinct_count: new Set(values).size, most_common_count: mode_count(values) }
+    }
+  }), {
+    name: EMPTY_CASE.label,
+    inputs: { fingerprint: EMPTY_CASE.fingerprint },
+    expected: { degenerate: true, track_id: null, value_count: 0, distinct_count: 0, most_common_count: 0 }
+  }]
+})

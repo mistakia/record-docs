@@ -138,12 +138,87 @@ vector_cases.push({
   inputs: { record: aboutRecord },
   expected: { record_cbor_hex: bytesToHex(aboutCbor), operation_key: aboutKey }
 })
+// --- §2.4.1 / §2.4.2 track content validation, §2.8.3 payload size bound ---
+//
+// Each validation case is the track payload above with one change, given as
+// its dag-cbor bytes (two changes put a dag-cbor link where a CID string
+// belongs, which JSON cannot carry). A receiver decodes and validates it.
+
+const without = (object, field) => Object.fromEntries(Object.entries(object).filter(([k]) => k !== field))
+const isCidString = (value) => {
+  if (typeof value !== 'string' || !value.startsWith('z')) return false
+  try { CID.parse(value, base58btc); return true } catch { return false }
+}
+const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value) && !(value instanceof Uint8Array)
+const validTrackContent = (content) => {
+  if (!isObject(content)) return false
+  if (!isCidString(content.hash) || typeof content.size !== 'number') return false
+  if (!isObject(content.tags) || typeof content.tags.acoustid_fingerprint !== 'string') return false
+  if (!isObject(content.audio)) return false
+  if (!Array.isArray(content.artwork) || !content.artwork.every(isCidString)) return false
+  if (!Array.isArray(content.resolver)) return false
+  const pointers = new Set()
+  for (const entry of content.resolver) {
+    if (!isObject(entry) || typeof entry.extractor !== 'string' || typeof entry.id !== 'string' || 'url' in entry) return false
+    const pointer = JSON.stringify([entry.extractor, entry.id])
+    if (pointers.has(pointer)) return false
+    pointers.add(pointer)
+  }
+  return true
+}
+const audioLink = CID.parse(FIXED_AUDIO_CID, base58btc)
+const contentCases = [
+  ...['hash', 'size', 'tags', 'audio', 'artwork', 'resolver'].map((field) =>
+    [`track-content-missing-${field}`, `the ${field} field removed`, without(trackPayload, field)]),
+  ['track-content-missing-fingerprint', 'tags.acoustid_fingerprint removed', { ...trackPayload, tags: without(trackPayload.tags, 'acoustid_fingerprint') }],
+  ['track-content-artwork-null', 'artwork null', { ...trackPayload, artwork: null }],
+  ['track-content-hash-is-link', 'hash a dag-cbor link (tag 42), not a CID string', { ...trackPayload, hash: audioLink }],
+  ['track-content-artwork-is-link', 'artwork holding a dag-cbor link, not a CID string', { ...trackPayload, artwork: [audioLink] }],
+  ['track-content-hash-base32', 'hash the same CID in base32', { ...trackPayload, hash: audioLink.toString() }],
+  ['resolver-streaming-url', 'a resolver entry carrying a streaming url', { ...trackPayload, resolver: [{ extractor: 'youtube', id: 'abc', url: 'https://cdn.example/stream?sig=1' }] }],
+  ['resolver-duplicate-source-pointer', 'two resolver entries with one (extractor, id)', { ...trackPayload, resolver: [{ extractor: 'youtube', id: 'abc', fulltitle: 'one' }, { extractor: 'youtube', id: 'abc', fulltitle: 'two' }] }],
+  ['resolver-distinct-source-pointers', 'two resolver entries sharing an id under different extractors', { ...trackPayload, resolver: [{ extractor: 'youtube', id: 'abc' }, { extractor: 'bandcamp', id: 'abc' }] }]
+]
+const expectedValid = new Map([['resolver-distinct-source-pointers', true]])
+console.log('--- track content validation ---')
+for (const [name, , content] of contentCases) {
+  const want = expectedValid.get(name) ?? false
+  const got = validTrackContent(decode(encode(content)))
+  console.log('  ' + (got === want ? 'PASS' : 'FAIL') + `: ${name} is ${want ? '' : 'not '}valid`)
+  if (got !== want) allPass = false
+}
+const trackValid = validTrackContent(trackPayload)
+console.log('  ' + (trackValid ? 'PASS' : 'FAIL') + ': the track payload is valid')
+if (!trackValid) allPass = false
+
+// §2.8.3: a payload over 1 MiB of dag-cbor is rejected. The payload is
+// {blob: "x" repeated blob_length}; the case gives the length, not the bytes.
+const PAYLOAD_BOUND = 1024 * 1024
+const blobPayloadLength = (n) => encode({ blob: 'x'.repeat(n) }).length
+const sizeCases = [
+  ['payload-under-1-mib', PAYLOAD_BOUND - 64],
+  ['payload-over-1-mib', PAYLOAD_BOUND]
+].map(([name, blob_length]) => {
+  const cbor_length = blobPayloadLength(blob_length)
+  return { name, blob_length, cbor_length, valid: cbor_length <= PAYLOAD_BOUND }
+})
+const sizeOk = sizeCases[0].valid && !sizeCases[1].valid
+console.log('  ' + (sizeOk ? 'PASS' : 'FAIL') + ': 1 MiB - 64 blob is within the bound, a 1 MiB blob is over it')
+if (!sizeOk) allPass = false
+
+for (const [name, mutation, content] of contentCases) {
+  vector_cases.push({ name, inputs: { mutation, payload_cbor_hex: bytesToHex(encode(content)) }, expected: { valid: expectedValid.get(name) ?? false } })
+}
+for (const { name, blob_length, cbor_length, valid } of sizeCases) {
+  vector_cases.push({ name, inputs: { payload_template: '{"blob": "x" repeated blob_length times}', blob_length }, expected: { cbor_length, valid } })
+}
+
 console.log('\nOverall:', allPass ? 'PASS' : 'FAIL')
 if (!allPass) process.exit(1)
 
 write_vector_file({
   generator_url: import.meta.url,
   fixture_id: 'F2',
-  description: 'The track envelope (§2.2): payload content CID and envelope bytes, envelope id the sha256 hex of id_source; and the inline About record (§2.6) with its operation key.',
+  description: 'The track envelope (§2.2): payload content CID and envelope bytes, envelope id the sha256 hex of id_source; and the inline About record (§2.6) with its operation key. Validation cases (§2.4.1, §2.4.2) give the track payload with one change as `payload_cbor_hex` and expect `valid`; size cases (§2.8.3) give a {blob} payload by length and expect its dag-cbor length and whether it is within the 1 MiB bound.',
   cases: vector_cases
 })

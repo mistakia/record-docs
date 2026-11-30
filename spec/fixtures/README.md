@@ -12,7 +12,7 @@ peers.
 From this directory:
 
 ```sh
-yarn install              # or: npm install --no-audit --no-fund
+npm ci --ignore-scripts   # installs the committed package-lock.json
 node gen-signing-vector.mjs
 node gen-content-cid-vector.mjs
 node gen-envelope-vector.mjs
@@ -26,13 +26,16 @@ node gen-capability-vector.mjs
 node gen-label-vector.mjs
 node gen-fingerprint-vector.mjs
 node gen-unixfs-vector.mjs
+node gen-entry-acceptance-vector.mjs   # last: it reads the F10 and F12 JSON
 ```
 
-Each script exits non-zero on any verification failure.
+Each script exits non-zero on any verification failure. `package-lock.json` is committed and resolved no newer than the lockfile-age window, so a transitive release cannot change a generator's output.
+
+`signed-entry-builder.mjs` holds the encoding, CID, signing, access-controller chain and capability construction the F5, F9, F10 and F13 generators share.
 
 ## Machine-readable vectors
 
-Eight generators also write their cases to `vectors/<generator-name>.json`, so an implementation in another language reads the same inputs and expected outputs instead of porting them from the spec text. Rerunning a generator rewrites its file byte for byte; a diff means the vector changed.
+Every generator also writes its cases to `vectors/<generator-name>.json`, so an implementation in another language reads the same inputs and expected outputs instead of porting them from the spec text. Rerunning a generator rewrites its file byte for byte; a diff means the vector changed.
 
 | File | Generator | Cases |
 | --- | --- | --- |
@@ -41,9 +44,15 @@ Eight generators also write their cases to `vectors/<generator-name>.json`, so a
 | `vectors/envelope-vector.json` | F2 | track envelope and inline About record |
 | `vectors/ac-chain-vector.json` | F3 | write list, wrapper, manifest and address |
 | `vectors/network-message-vector.json` | F6 | announcement and heads message JSON |
-| `vectors/library-address-vector.json` | F8 | five (key, type, discriminator) addresses |
+| `vectors/library-address-vector.json` | F8 | five (key, type, discriminator) addresses, three refused key encodings, and address parsing with three refused forms |
 | `vectors/label-vector.json` | F12 | label records and per-pair label state |
 | `vectors/unixfs-vector.json` | F7 multi-block step | 2 MiB plus 1 byte import with its leaf CIDs and root block |
+| `vectors/audio-pipeline-smoke.json` | F7 | the chirp's fingerprint, track id and stripped-audio CID, with the toolchain versions |
+| `vectors/current-state-vector.json` | F5 | the race set and the current-state ordering rules |
+| `vectors/meta-log-vector.json` | F9 | the identity-library chain, its current state, and malformed and tolerated records |
+| `vectors/capability-vector.json` | F10 | 345 accept, inert and reject verdicts over one shared capability graph |
+| `vectors/fingerprint-vector.json` | F11 | fingerprint decodes and degenerate verdicts |
+| `vectors/entry-acceptance-vector.json` | F13 | receive-side entry acceptance: per library run, the entry batches delivered and the accepted, inert and rejected hashes and current state, or a refused library |
 
 Each file is `{"base-secret-scan", fixture_id, generator, description, cases: [{name, inputs, expected}]}`; the first member declares the file a synthetic corpus to the base secret detector, since signing cases carry a private-key input. Bytes are lowercase hex. Protocol objects are plain JSON: an integer-valued number encodes as a CBOR integer and any other number as a CBOR float, as `@ipld/dag-cbor` does for JavaScript numbers. The spec text stays normative. `gen-unixfs-vector.mjs` repeats F7's multi-block step without ffmpeg or fpcalc, so the UnixFS profile can be checked on any machine; its leaf CIDs and root block are diagnostics that the spec does not print.
 
@@ -64,6 +73,7 @@ Each file is `{"base-secret-scan", fixture_id, generator, description, cases: [{
 | F10 | `gen-capability-vector.mjs`         | §3.5.5 – §3.5.10                | Capability, write, revocation; reference verifier with accept, inert, and reject cases, including delegation, label records under `write_label` and `prefix`, and the labels library. |
 | F11 | `gen-fingerprint-vector.mjs`        | §6.1.6, §6.4.1                  | Chromaprint fingerprint decode; degenerate when one value fills 19 in 20 positions; silence (b8702767) and a pure sine reject; the chirp and music pass. |
 | F12 | `gen-label-vector.mjs`              | §2.5, §4.4.2                    | Label record keys; per-pair label state with a set, an unset, a tie broken by entry hash, and labels outliving a track DEL. |
+| F13 | `gen-entry-acceptance-vector.mjs`   | §2, §3.5, §4.1-§4.4             | Receive-side acceptance of crafted entries and access-controller chains: accepted, inert and rejected entries per delivered batch, the resulting current state, and refused libraries. |
 
 ## Toolchain pinning
 
@@ -79,7 +89,7 @@ dependency versions in `package.json`:
 | `multiformats`         | 13.4.0         |
 
 F7 shells out to external binaries that are NOT installed by
-`yarn install`. The operator's machine must provide them at exactly
+`npm ci`. The operator's machine must provide them at exactly
 these versions:
 
 | Tool     | Pinned version | Notes                                                       |
