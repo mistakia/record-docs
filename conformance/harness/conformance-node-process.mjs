@@ -37,6 +37,14 @@ export const node_binary_path = () => {
   return binary
 }
 
+// The executable for the second node of a two-node case. Unset, it is the
+// node under test, so both nodes run one implementation; set, a case can pair
+// two implementations to show they replicate with each other.
+export const peer_binary_path = () => {
+  const binary = process.env.RECORD_NODE_PEER_BINARY
+  return binary === undefined || binary === '' ? node_binary_path() : binary
+}
+
 // The port is free when picked, but anything on the host binding an
 // ephemeral port (an outgoing connection, another process) can take it before
 // the node binds, so start_node retries a start that fails with EADDRINUSE.
@@ -80,8 +88,8 @@ const capture_output = (stream) => {
   return () => text
 }
 
-const spawn_binary = (argument_list) => {
-  const child = spawn(node_binary_path(), argument_list, { env: environment_without_record_config(), stdio: ['ignore', 'pipe', 'pipe'] })
+const spawn_binary = (argument_list, binary = node_binary_path()) => {
+  const child = spawn(binary, argument_list, { env: environment_without_record_config(), stdio: ['ignore', 'pipe', 'pipe'] })
   const stdout = capture_output(child.stdout)
   const stderr = capture_output(child.stderr)
   const exited = new Promise((resolve) => {
@@ -115,7 +123,8 @@ export const launch_node = async ({
   host = '127.0.0.1',
   pass_port = true,
   pass_data_directory = true,
-  excluded_ports = []
+  excluded_ports = [],
+  binary = node_binary_path()
 } = {}) => {
   const api_port = port ?? await find_free_port(host, { excluding: excluded_ports })
   const directory = data_directory ?? await create_temporary_directory('data')
@@ -125,7 +134,7 @@ export const launch_node = async ({
     ...(pass_data_directory ? ['--data-dir', directory] : []),
     ...(config_path === undefined ? [] : ['--config', config_path])
   ]
-  const { child, stdout, stderr, exited } = spawn_binary(argument_list)
+  const { child, stdout, stderr, exited } = spawn_binary(argument_list, binary)
   const node = {
     child,
     port: api_port,
@@ -136,8 +145,9 @@ export const launch_node = async ({
     stdout,
     stderr,
     exited,
+    binary,
     exit_status: undefined,
-    describe: () => `node ${argument_list.join(' ')}\n--- stdout ---\n${stdout()}\n--- stderr ---\n${stderr()}`
+    describe: () => `${binary} ${argument_list.join(' ')}\n--- stdout ---\n${stdout()}\n--- stderr ---\n${stderr()}`
   }
   running_nodes.add(node)
   exited.then((status) => {

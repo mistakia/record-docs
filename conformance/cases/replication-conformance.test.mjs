@@ -15,7 +15,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { create_api_client } from '../harness/conformance-api-client.mjs'
 import { F7_CHIRP_PATH, derive_audio_input, locate_ingest_toolchain } from '../harness/conformance-ingest-toolchain.mjs'
 import { dial_address_of, start_loopback_node, wait_for_connected_peer } from '../harness/conformance-loopback-network.mjs'
-import { create_temporary_directory, stop_every_node } from '../harness/conformance-node-process.mjs'
+import { create_temporary_directory, peer_binary_path, stop_every_node } from '../harness/conformance-node-process.mjs'
 
 after(stop_every_node)
 
@@ -79,10 +79,12 @@ const start_writer = async ({ config = {}, data_directory, bootstrap = [] } = {}
 }
 
 // Starts a reader bootstrapped from the writer's address alone and waits
-// until each lists the other in GET /peers.
+// until each lists the other in GET /peers. The reader runs from
+// RECORD_NODE_PEER_BINARY when it is set, so every two-node case pairs the
+// node under test (always the writer) with that implementation.
 const start_reader_of = async (writer, { config = {} } = {}) => {
   const { peer_id: writer_peer_id, address } = await dial_address_of(writer.client)
-  const node = await start_loopback_node({ config, network: { bootstrap: [address] } })
+  const node = await start_loopback_node({ config, binary: peer_binary_path(), network: { bootstrap: [address] } })
   const client = create_api_client({ base_url: node.base_url })
   const peer_id = await peer_id_of(client)
   await wait_for_connected_peer(client, writer_peer_id, { timeout_ms: LIVENESS_BOUND_MS })
@@ -109,7 +111,7 @@ const observe_after_join_with_one_rejoin = async (t, { prepare_writer, descripti
         t.diagnostic(`re-join fired: ${first_miss.message.slice(0, 200)}`)
         const { data_directory } = reader.node
         await reader.node.stop()
-        const node = await start_loopback_node({ data_directory, network: { bootstrap: [reader.bootstrap_address] } })
+        const node = await start_loopback_node({ data_directory, binary: reader.node.binary, network: { bootstrap: [reader.bootstrap_address] } })
         reader = { ...reader, node, client: create_api_client({ base_url: node.base_url }) }
         await wait_for_connected_peer(reader.client, reader.writer_peer_id, { timeout_ms: LIVENESS_BOUND_MS })
         return { own, writer, value: await eventually(`${description} after one re-join`, async () => await observe(reader, own), (value) => accept(value, own)) }
@@ -481,13 +483,15 @@ describe('§5.2 content-network discovery', () => {
     try {
       const first_client = create_api_client({ base_url: first.base_url })
       const { peer_id: first_peer_id, address } = await dial_address_of(first_client)
-      const start_bootstrapped = async () => {
-        const node = await start_loopback_node({ network: { dht: true, bootstrap: [address] } })
+      // With RECORD_NODE_PEER_BINARY set, the second node is the peer
+      // implementation, so it discovers a node under test through another.
+      const start_bootstrapped = async (binary) => {
+        const node = await start_loopback_node({ binary, network: { dht: true, bootstrap: [address] } })
         const client = create_api_client({ base_url: node.base_url })
         await wait_for_connected_peer(client, first_peer_id, { timeout_ms: LIVENESS_BOUND_MS })
         return { node, client, peer_id: await peer_id_of(client) }
       }
-      const second = await start_bootstrapped()
+      const second = await start_bootstrapped(peer_binary_path())
       const third = await start_bootstrapped()
       try {
         await eventually('the second node listing the third in GET /peers',

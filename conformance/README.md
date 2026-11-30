@@ -10,6 +10,7 @@ RECORD_NODE_BINARY=/path/to/record-node npm test
 ```
 
 - `RECORD_NODE_BINARY` names one executable. For the TypeScript reference node, write a two-line wrapper around `node dist/cli.js`, since that file is not executable.
+- `RECORD_NODE_PEER_BINARY`, optional, names a second executable. When set, the replication file starts the second node of every two-node case (the reader; the writer is always `RECORD_NODE_BINARY`) and the middle node of the DHT discovery case from it, so a run shows two implementations replicate with each other. Run the replication file alone for such a pairing, without the coverage check, which needs every case file. Unset, every node runs `RECORD_NODE_BINARY`.
 - Node 22.13 or later. The suite has no npm dependencies: it uses Node's built-in `fetch`, `FormData`, `WebSocket` and `node:test`.
 - ffmpeg 9.1 and fpcalc 1.6.2 must be on `PATH`, the versions the F7 vectors were produced with. Ingest cases fail, never skip, when they are missing. record-node's `cli/fetch-toolchain.sh` fetches both for Linux x86_64.
 - `npm test` runs the case files one at a time (`--test-concurrency=1`), then the chapter 7 coverage check as a second run. A free port the harness picks can still be taken by another process before the node binds, so a start that fails with EADDRINUSE is retried on a fresh port, up to three launches. Each content-processing case stops its nodes when it ends, and every temporary directory is removed when its case file ends. A full run takes about five minutes locally and seven in CI.
