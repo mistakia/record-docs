@@ -105,6 +105,61 @@ const checks = [
   [`heads message <= 256 KiB bound`, Buffer.byteLength(heads_json) <= SIZE_BOUND]
 ]
 
+// §5.3.2 trust checks on announced entries, one per case. An About entry
+// counts only when its signature verifies, its id is the announced address,
+// and its signer is in that library's write list; a profile only when its
+// signature verifies and its id is the identity library of its own key.
+const OTHER_LIBRARY = derive_address(K, 'recordstore', 'other')
+const with_name = (entry, name) => ({ ...entry, payload: { ...entry.payload, value: { ...entry.payload.value, name } } })
+const about_accepted = ({ address, write_list, entry }) => verifies(entry) && entry.id === address && write_list.includes(entry.key)
+const profile_accepted = ({ entry }) => verifies(entry) && entry.id === derive_address(entry.key, 'identity', 'identity')
+const announced_cases = [
+  ['announced-about-verifies', 'about', about_entry, true],
+  ['announced-about-tampered-ignored', 'about', with_name(about_entry, 'Mallory'), false],
+  ['announced-about-other-library-ignored', 'about', sign_entry(OTHER_LIBRARY, about_entry.payload), false],
+  ['announced-profile-verifies', 'profile', profile_entry, true],
+  ['announced-profile-tampered-ignored', 'profile', with_name(profile_entry, 'Mallory'), false],
+  ['announced-profile-outside-identity-library-ignored', 'profile', sign_entry(LIBRARY, profile_entry.payload), false]
+].map(([name, kind, entry, want]) => ({
+  name, kind, entry, want,
+  inputs: kind === 'about' ? { kind, address: LIBRARY, write_list: WRITE_LIST[LIBRARY], entry } : { kind, entry }
+}))
+for (const c of announced_cases) {
+  checks.push([`${c.name}: ${c.want ? 'accepted' : 'ignored'}`,
+    (c.kind === 'about' ? about_accepted(c.inputs) : profile_accepted(c.inputs)) === c.want])
+}
+
+// §5.4.1 split: 6000 heads, each the CID of {head: i}, are over the bound in
+// one message, so they split into batches, each within the bound, all but
+// the last carrying incomplete: true, in order. An empty set is one message.
+const HEAD_COUNT = 6000
+const many_heads = Array.from({ length: HEAD_COUNT }, (_, head) => cid({ head }))
+const split_heads = (heads) => {
+  const messages = []
+  let batch = []
+  const size = (b, incomplete) => Buffer.byteLength(JSON.stringify(incomplete ? { type: 'heads', heads: b, incomplete: true } : { type: 'heads', heads: b }))
+  for (const head of heads) {
+    if (batch.length > 0 && size([...batch, head], true) > SIZE_BOUND) {
+      messages.push(JSON.stringify({ type: 'heads', heads: batch, incomplete: true }))
+      batch = []
+    }
+    batch.push(head)
+  }
+  messages.push(JSON.stringify({ type: 'heads', heads: batch }))
+  return messages
+}
+const split = split_heads(many_heads)
+const one_message_bytes = Buffer.byteLength(JSON.stringify({ type: 'heads', heads: many_heads }))
+const minimum_message_count = Math.ceil(one_message_bytes / SIZE_BOUND)
+checks.push(
+  ['6000 heads exceed the bound in one message', one_message_bytes > SIZE_BOUND],
+  ['the split messages each fit the bound', split.every((m) => Buffer.byteLength(m) <= SIZE_BOUND)],
+  ['every split message but the last carries incomplete: true', split.slice(0, -1).every((m) => JSON.parse(m).incomplete === true) && !('incomplete' in JSON.parse(split.at(-1)))],
+  ['the split messages carry the heads in order', JSON.stringify(split.flatMap((m) => JSON.parse(m).heads)) === JSON.stringify(many_heads)],
+  ['the split uses at least the minimum message count', split.length >= minimum_message_count && split.length > 1]
+)
+const empty_heads_json = JSON.stringify({ type: 'heads', heads: [] })
+
 console.log('\nVerifications:')
 let all_pass = true
 for (const [label, ok] of checks) {
@@ -117,7 +172,7 @@ if (!all_pass) process.exit(1)
 write_vector_file({
   generator_url: import.meta.url,
   fixture_id: 'F6',
-  description: 'Network messages: the announcement (§5.3.2) and the heads message (§5.4.1), as UTF-8 JSON.',
+  description: 'Network messages: the announcement (§5.3.2) and the heads message (§5.4.1), as UTF-8 JSON. `heads-split-6000` gives a heads set by rule and expects the properties every split of it must have (the split points are the sender\'s choice). An `announced-*` case gives one announced SignedEntry (`kind` about, with the announced address and its write list, or profile) and expects whether the §5.3.2 trust checks accept it; an ignored entry leaves the rest of the announcement in force.',
   cases: [
     {
       name: 'announcement',
@@ -129,6 +184,19 @@ write_vector_file({
         profile_entry_hash: cid(profile_entry)
       }
     },
-    { name: 'heads', inputs: { message: heads_message }, expected: { json: heads_json, byte_length: Buffer.byteLength(heads_json) } }
+    { name: 'heads', inputs: { message: heads_message }, expected: { json: heads_json, byte_length: Buffer.byteLength(heads_json) } },
+    { name: 'heads-empty', inputs: { message: { type: 'heads', heads: [] } }, expected: { json: empty_heads_json, byte_length: Buffer.byteLength(empty_heads_json) } },
+    {
+      name: 'heads-split-6000',
+      inputs: { head_count: HEAD_COUNT, head_rule: 'heads[i] is the content CID (§2.3.1) of the dag-cbor map {"head": i}', first_head: many_heads[0], last_head: many_heads.at(-1) },
+      expected: {
+        one_message_byte_length: one_message_bytes,
+        max_message_byte_length: SIZE_BOUND,
+        minimum_message_count,
+        incomplete_on_all_but_last: true,
+        concatenated_heads_equal_input: true
+      }
+    },
+    ...announced_cases.map(({ name, inputs, want }) => ({ name, inputs, expected: { accepted: want } }))
   ]
 })

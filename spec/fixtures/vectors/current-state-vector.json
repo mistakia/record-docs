@@ -1,0 +1,899 @@
+{
+  "base-secret-scan": "declared-fixture",
+  "fixture_id": "F5",
+  "generator": "gen-current-state-vector.mjs",
+  "description": "Current-state resolution (§4.4.2, §4.5): each case gives one state key, an envelope key or a (track id, label) pair, and the entries that may touch it; among the entries that touch it the winner is first under (clock.time DESC, timestamp DESC, entry.hash ASC on raw multihash bytes), where timestamp is the payload value's. `live` is whether the winner leaves the key in effect: a PUT for an envelope key, a label record setting the pair for a label pair. The race cases carry placeholder signatures; the rest are signed with test keys k=1 to 3. The entries are resolution inputs only, not a DAG that would pass §4.2 clock verification.",
+  "cases": [
+    {
+      "name": "race-in-order",
+      "inputs": {
+        "state_key": {
+          "envelope_key": "cd24f44d2ee1fb5dba99a6cac74f0398f5a909f3341688d19ea59926c8ef693f"
+        },
+        "entries": [
+          {
+            "name": "Entry A",
+            "entry_hash": "zBwWX5sj8wEnAJ8k1ZtrsqKpi6EDftGkcGjNJeepSKbU1YhnVgLaCDu9yFFjmT8MNQhnbWayLMVz93eQhgmsFzWxnVA1U",
+            "signed": {
+              "id": "/record/zdpuAqyy2yLfTpevS4pxfVadSmS14oRNAXMvnAYet9zKwSqZc/library",
+              "payload": {
+                "op": "PUT",
+                "key": "cd24f44d2ee1fb5dba99a6cac74f0398f5a909f3341688d19ea59926c8ef693f",
+                "value": {
+                  "id": "cd24f44d2ee1fb5dba99a6cac74f0398f5a909f3341688d19ea59926c8ef693f",
+                  "timestamp": 300,
+                  "v": 1,
+                  "type": "track",
+                  "content": "zBwWX5GSt1YAYJYortZ4HSkWHD2JsDLjMmo5piYyZfgPqYiNMDEdPGcGLxjmt6nhmPApErDew6eVBdGECYtF6W73kZ1da"
+                }
+              },
+              "next": [],
+              "refs": [],
+              "v": 2,
+              "clock": {
+                "id": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+                "time": 5
+              },
+              "key": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+              "sig": "0041"
+            }
+          },
+          {
+            "name": "Entry B",
+            "entry_hash": "zBwWX88KGtBXr3KSnx3VRFU3kAdzAcR1g4GrLCaMdLdi3BWepg4nvkcEUMDWXudVjLD9AbG6672Qzo3SYoDZJ89cfYLs1",
+            "signed": {
+              "id": "/record/zdpuAqyy2yLfTpevS4pxfVadSmS14oRNAXMvnAYet9zKwSqZc/library",
+              "payload": {
+                "op": "PUT",
+                "key": "cd24f44d2ee1fb5dba99a6cac74f0398f5a909f3341688d19ea59926c8ef693f",
+                "value": {
+                  "id": "cd24f44d2ee1fb5dba99a6cac74f0398f5a909f3341688d19ea59926c8ef693f",
+                  "timestamp": 200,
+                  "v": 1,
+                  "type": "track",
+                  "content": "zBwWX5GSt1YAYJYortZ4HSkWHD2JsDLjMmo5piYyZfgPqYiNMDEdPGcGLxjmt6nhmPApErDew6eVBdGECYtF6W73kZ1db"
+                }
+              },
+              "next": [],
+              "refs": [],
+              "v": 2,
+              "clock": {
+                "id": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+                "time": 7
+              },
+              "key": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+              "sig": "0042"
+            }
+          },
+          {
+            "name": "Entry C",
+            "entry_hash": "zBwWX6cFvYVau8nCB7u6v4sBWDsLJ8LNxLk8QLovwhSPPau38u8vSNxKqMy7ksxaNasfq8C5V4v9QvyDHoYp2MWz5TRDF",
+            "signed": {
+              "id": "/record/zdpuAqyy2yLfTpevS4pxfVadSmS14oRNAXMvnAYet9zKwSqZc/library",
+              "payload": {
+                "op": "PUT",
+                "key": "cd24f44d2ee1fb5dba99a6cac74f0398f5a909f3341688d19ea59926c8ef693f",
+                "value": {
+                  "id": "cd24f44d2ee1fb5dba99a6cac74f0398f5a909f3341688d19ea59926c8ef693f",
+                  "timestamp": 200,
+                  "v": 1,
+                  "type": "track",
+                  "content": "zBwWX5GSt1YAYJYortZ4HSkWHD2JsDLjMmo5piYyZfgPqYiNMDEdPGcGLxjmt6nhmPApErDew6eVBdGECYtF6W73kZ1dc"
+                }
+              },
+              "next": [],
+              "refs": [],
+              "v": 2,
+              "clock": {
+                "id": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+                "time": 7
+              },
+              "key": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+              "sig": "0043"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "winner_entry_hash": "zBwWX6cFvYVau8nCB7u6v4sBWDsLJ8LNxLk8QLovwhSPPau38u8vSNxKqMy7ksxaNasfq8C5V4v9QvyDHoYp2MWz5TRDF",
+        "live": true
+      }
+    },
+    {
+      "name": "race-swapped-non-winners",
+      "inputs": {
+        "state_key": {
+          "envelope_key": "cd24f44d2ee1fb5dba99a6cac74f0398f5a909f3341688d19ea59926c8ef693f"
+        },
+        "entries": [
+          {
+            "name": "Entry B",
+            "entry_hash": "zBwWX88KGtBXr3KSnx3VRFU3kAdzAcR1g4GrLCaMdLdi3BWepg4nvkcEUMDWXudVjLD9AbG6672Qzo3SYoDZJ89cfYLs1",
+            "signed": {
+              "id": "/record/zdpuAqyy2yLfTpevS4pxfVadSmS14oRNAXMvnAYet9zKwSqZc/library",
+              "payload": {
+                "op": "PUT",
+                "key": "cd24f44d2ee1fb5dba99a6cac74f0398f5a909f3341688d19ea59926c8ef693f",
+                "value": {
+                  "id": "cd24f44d2ee1fb5dba99a6cac74f0398f5a909f3341688d19ea59926c8ef693f",
+                  "timestamp": 200,
+                  "v": 1,
+                  "type": "track",
+                  "content": "zBwWX5GSt1YAYJYortZ4HSkWHD2JsDLjMmo5piYyZfgPqYiNMDEdPGcGLxjmt6nhmPApErDew6eVBdGECYtF6W73kZ1db"
+                }
+              },
+              "next": [],
+              "refs": [],
+              "v": 2,
+              "clock": {
+                "id": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+                "time": 7
+              },
+              "key": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+              "sig": "0042"
+            }
+          },
+          {
+            "name": "Entry C",
+            "entry_hash": "zBwWX6cFvYVau8nCB7u6v4sBWDsLJ8LNxLk8QLovwhSPPau38u8vSNxKqMy7ksxaNasfq8C5V4v9QvyDHoYp2MWz5TRDF",
+            "signed": {
+              "id": "/record/zdpuAqyy2yLfTpevS4pxfVadSmS14oRNAXMvnAYet9zKwSqZc/library",
+              "payload": {
+                "op": "PUT",
+                "key": "cd24f44d2ee1fb5dba99a6cac74f0398f5a909f3341688d19ea59926c8ef693f",
+                "value": {
+                  "id": "cd24f44d2ee1fb5dba99a6cac74f0398f5a909f3341688d19ea59926c8ef693f",
+                  "timestamp": 200,
+                  "v": 1,
+                  "type": "track",
+                  "content": "zBwWX5GSt1YAYJYortZ4HSkWHD2JsDLjMmo5piYyZfgPqYiNMDEdPGcGLxjmt6nhmPApErDew6eVBdGECYtF6W73kZ1dc"
+                }
+              },
+              "next": [],
+              "refs": [],
+              "v": 2,
+              "clock": {
+                "id": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+                "time": 7
+              },
+              "key": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+              "sig": "0043"
+            }
+          },
+          {
+            "name": "Entry A",
+            "entry_hash": "zBwWX5sj8wEnAJ8k1ZtrsqKpi6EDftGkcGjNJeepSKbU1YhnVgLaCDu9yFFjmT8MNQhnbWayLMVz93eQhgmsFzWxnVA1U",
+            "signed": {
+              "id": "/record/zdpuAqyy2yLfTpevS4pxfVadSmS14oRNAXMvnAYet9zKwSqZc/library",
+              "payload": {
+                "op": "PUT",
+                "key": "cd24f44d2ee1fb5dba99a6cac74f0398f5a909f3341688d19ea59926c8ef693f",
+                "value": {
+                  "id": "cd24f44d2ee1fb5dba99a6cac74f0398f5a909f3341688d19ea59926c8ef693f",
+                  "timestamp": 300,
+                  "v": 1,
+                  "type": "track",
+                  "content": "zBwWX5GSt1YAYJYortZ4HSkWHD2JsDLjMmo5piYyZfgPqYiNMDEdPGcGLxjmt6nhmPApErDew6eVBdGECYtF6W73kZ1da"
+                }
+              },
+              "next": [],
+              "refs": [],
+              "v": 2,
+              "clock": {
+                "id": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+                "time": 5
+              },
+              "key": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+              "sig": "0041"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "winner_entry_hash": "zBwWX6cFvYVau8nCB7u6v4sBWDsLJ8LNxLk8QLovwhSPPau38u8vSNxKqMy7ksxaNasfq8C5V4v9QvyDHoYp2MWz5TRDF",
+        "live": true
+      }
+    },
+    {
+      "name": "clock-time-orders-first",
+      "inputs": {
+        "state_key": {
+          "envelope_key": "ce02f71165d88566753d147208d98dc106f6991296c497ada73c62ba3c6ae438"
+        },
+        "entries": [
+          {
+            "name": "earlier clock.time, later timestamp",
+            "entry_hash": "zBwWX5a5Hmzyx5isy18dWvGaDWxR2QHYiiz1UZSQDoAhARTu8pxmtvWDt986wGdSTe3EUAKdqQUb3K1K78CZAXEoPYoZE",
+            "signed": {
+              "id": "/record/zBwWX6eaeb5ZhToR5AL62215fMiLTZYAtYpnDcBCebF4PJiLWK2n8MnGCArMMZc3nbLvaCGsg51etXpMrdVH5rgd9DUf8/library",
+              "payload": {
+                "op": "PUT",
+                "key": "ce02f71165d88566753d147208d98dc106f6991296c497ada73c62ba3c6ae438",
+                "value": {
+                  "id": "ce02f71165d88566753d147208d98dc106f6991296c497ada73c62ba3c6ae438",
+                  "timestamp": 999,
+                  "v": 1,
+                  "type": "track",
+                  "content": "zBwWX6CPvNXEknNPLifhj4M5Uz13XwkiYsNxKYpPf2KUu5FYH7GwyqUZ4kTiP1eZd4iYinAyZmCssfuK6B61vSDsYXo7F"
+                }
+              },
+              "next": [],
+              "refs": [],
+              "v": 2,
+              "clock": {
+                "id": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+                "time": 1
+              },
+              "key": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+              "sig": "3044022017796beea56841bd08f0054c40a4b1412300f709d5d410601c7e966b5fed9a3c02202092fa732ae5826d8d4e169758a93ac65bb27bd6b5f988a92b9666e741ecbac8"
+            }
+          },
+          {
+            "name": "later clock.time",
+            "entry_hash": "zBwWX5WLWxaX162tWu8LQrbxF8AamwA4c19bJAuRuzarrDkRTVYwL4PxFHuoZJ6BFUXVmXr19rCxtyj8kZKPqeqUvndUM",
+            "signed": {
+              "id": "/record/zBwWX6eaeb5ZhToR5AL62215fMiLTZYAtYpnDcBCebF4PJiLWK2n8MnGCArMMZc3nbLvaCGsg51etXpMrdVH5rgd9DUf8/library",
+              "payload": {
+                "op": "PUT",
+                "key": "ce02f71165d88566753d147208d98dc106f6991296c497ada73c62ba3c6ae438",
+                "value": {
+                  "id": "ce02f71165d88566753d147208d98dc106f6991296c497ada73c62ba3c6ae438",
+                  "timestamp": 100,
+                  "v": 1,
+                  "type": "track",
+                  "content": "zBwWX6CPvNXEknNPLifhj4M5Uz13XwkiYsNxKYpPf2KUu5FYH7GwyqUZ4kTiP1eZd4iYinAyZmCssfuK6B61vSDsYXo7F"
+                }
+              },
+              "next": [],
+              "refs": [],
+              "v": 2,
+              "clock": {
+                "id": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+                "time": 2
+              },
+              "key": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+              "sig": "30450221008f87ea03e96d6e2213be9dc874b672249f196098ada5be4f31acf8e5471da0a202207755786ac3d0595adc517bf491f5735757f9ddcb4796c3a8cdac9ae85a6fe2c5"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "winner_entry_hash": "zBwWX5WLWxaX162tWu8LQrbxF8AamwA4c19bJAuRuzarrDkRTVYwL4PxFHuoZJ6BFUXVmXr19rCxtyj8kZKPqeqUvndUM",
+        "live": true
+      }
+    },
+    {
+      "name": "timestamp-breaks-clock-tie",
+      "inputs": {
+        "state_key": {
+          "envelope_key": "ce02f71165d88566753d147208d98dc106f6991296c497ada73c62ba3c6ae438"
+        },
+        "entries": [
+          {
+            "name": "later clock.time",
+            "entry_hash": "zBwWX5WLWxaX162tWu8LQrbxF8AamwA4c19bJAuRuzarrDkRTVYwL4PxFHuoZJ6BFUXVmXr19rCxtyj8kZKPqeqUvndUM",
+            "signed": {
+              "id": "/record/zBwWX6eaeb5ZhToR5AL62215fMiLTZYAtYpnDcBCebF4PJiLWK2n8MnGCArMMZc3nbLvaCGsg51etXpMrdVH5rgd9DUf8/library",
+              "payload": {
+                "op": "PUT",
+                "key": "ce02f71165d88566753d147208d98dc106f6991296c497ada73c62ba3c6ae438",
+                "value": {
+                  "id": "ce02f71165d88566753d147208d98dc106f6991296c497ada73c62ba3c6ae438",
+                  "timestamp": 100,
+                  "v": 1,
+                  "type": "track",
+                  "content": "zBwWX6CPvNXEknNPLifhj4M5Uz13XwkiYsNxKYpPf2KUu5FYH7GwyqUZ4kTiP1eZd4iYinAyZmCssfuK6B61vSDsYXo7F"
+                }
+              },
+              "next": [],
+              "refs": [],
+              "v": 2,
+              "clock": {
+                "id": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+                "time": 2
+              },
+              "key": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+              "sig": "30450221008f87ea03e96d6e2213be9dc874b672249f196098ada5be4f31acf8e5471da0a202207755786ac3d0595adc517bf491f5735757f9ddcb4796c3a8cdac9ae85a6fe2c5"
+            }
+          },
+          {
+            "name": "same clock.time, later timestamp",
+            "entry_hash": "zBwWX7ZCEBAxyDqr8QsSQuXmoTpuUeF7pKfbBuytp2WTJoq4EgE8EuWH2wJsefsucLcZ7YRR4yLRrADyrsSTydm6cV9Cp",
+            "signed": {
+              "id": "/record/zBwWX6eaeb5ZhToR5AL62215fMiLTZYAtYpnDcBCebF4PJiLWK2n8MnGCArMMZc3nbLvaCGsg51etXpMrdVH5rgd9DUf8/library",
+              "payload": {
+                "op": "PUT",
+                "key": "ce02f71165d88566753d147208d98dc106f6991296c497ada73c62ba3c6ae438",
+                "value": {
+                  "id": "ce02f71165d88566753d147208d98dc106f6991296c497ada73c62ba3c6ae438",
+                  "timestamp": 200,
+                  "v": 1,
+                  "type": "track",
+                  "content": "zBwWX6CPvNXEknNPLifhj4M5Uz13XwkiYsNxKYpPf2KUu5FYH7GwyqUZ4kTiP1eZd4iYinAyZmCssfuK6B61vSDsYXo7F"
+                }
+              },
+              "next": [],
+              "refs": [],
+              "v": 2,
+              "clock": {
+                "id": "02c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+                "time": 2
+              },
+              "key": "02c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+              "sig": "30440220330244c5571ee50f2df88018e1075fd174d63fccc3dde002813ea4a1f64acbf202206ce0541b3a5ae04115a81e7d6cfa143a5a0420a6b7c3e62cacc571c1927b0db9"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "winner_entry_hash": "zBwWX7ZCEBAxyDqr8QsSQuXmoTpuUeF7pKfbBuytp2WTJoq4EgE8EuWH2wJsefsucLcZ7YRR4yLRrADyrsSTydm6cV9Cp",
+        "live": true
+      }
+    },
+    {
+      "name": "entry-hash-breaks-full-tie",
+      "inputs": {
+        "state_key": {
+          "envelope_key": "ce02f71165d88566753d147208d98dc106f6991296c497ada73c62ba3c6ae438"
+        },
+        "entries": [
+          {
+            "name": "same clock.time, later timestamp",
+            "entry_hash": "zBwWX7ZCEBAxyDqr8QsSQuXmoTpuUeF7pKfbBuytp2WTJoq4EgE8EuWH2wJsefsucLcZ7YRR4yLRrADyrsSTydm6cV9Cp",
+            "signed": {
+              "id": "/record/zBwWX6eaeb5ZhToR5AL62215fMiLTZYAtYpnDcBCebF4PJiLWK2n8MnGCArMMZc3nbLvaCGsg51etXpMrdVH5rgd9DUf8/library",
+              "payload": {
+                "op": "PUT",
+                "key": "ce02f71165d88566753d147208d98dc106f6991296c497ada73c62ba3c6ae438",
+                "value": {
+                  "id": "ce02f71165d88566753d147208d98dc106f6991296c497ada73c62ba3c6ae438",
+                  "timestamp": 200,
+                  "v": 1,
+                  "type": "track",
+                  "content": "zBwWX6CPvNXEknNPLifhj4M5Uz13XwkiYsNxKYpPf2KUu5FYH7GwyqUZ4kTiP1eZd4iYinAyZmCssfuK6B61vSDsYXo7F"
+                }
+              },
+              "next": [],
+              "refs": [],
+              "v": 2,
+              "clock": {
+                "id": "02c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+                "time": 2
+              },
+              "key": "02c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+              "sig": "30440220330244c5571ee50f2df88018e1075fd174d63fccc3dde002813ea4a1f64acbf202206ce0541b3a5ae04115a81e7d6cfa143a5a0420a6b7c3e62cacc571c1927b0db9"
+            }
+          },
+          {
+            "name": "same clock.time and timestamp",
+            "entry_hash": "zBwWX9PnB6Ss2BfLg3yYM1FD1QvJJgX5PgdTZMw4PtQB9C8KVNVxLhM3JmhiZcYSt67S9skPciZKxbEpqYJHTBBZctcEo",
+            "signed": {
+              "id": "/record/zBwWX6eaeb5ZhToR5AL62215fMiLTZYAtYpnDcBCebF4PJiLWK2n8MnGCArMMZc3nbLvaCGsg51etXpMrdVH5rgd9DUf8/library",
+              "payload": {
+                "op": "PUT",
+                "key": "ce02f71165d88566753d147208d98dc106f6991296c497ada73c62ba3c6ae438",
+                "value": {
+                  "id": "ce02f71165d88566753d147208d98dc106f6991296c497ada73c62ba3c6ae438",
+                  "timestamp": 200,
+                  "v": 1,
+                  "type": "track",
+                  "content": "zBwWXA6xyHNx1PUwAZgT7fPVUhWGDkaZAbGGSxRwrijuCbJnJG7YSB9UssJebEhiWVTV1YuqfuM5L5L6MCpJkZBuu76MA"
+                }
+              },
+              "next": [],
+              "refs": [],
+              "v": 2,
+              "clock": {
+                "id": "02f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9",
+                "time": 2
+              },
+              "key": "02f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9",
+              "sig": "3043021f399130a781a5d7c8a976c97249d91871ea687ac13152892edfb5e7d402fee702202064dcde99ec14e78e94913d99b64851cbf53708e68797c8c4fc0822c67dd1de"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "winner_entry_hash": "zBwWX7ZCEBAxyDqr8QsSQuXmoTpuUeF7pKfbBuytp2WTJoq4EgE8EuWH2wJsefsucLcZ7YRR4yLRrADyrsSTydm6cV9Cp",
+        "live": true
+      }
+    },
+    {
+      "name": "entry-hash-breaks-full-tie-reversed",
+      "inputs": {
+        "state_key": {
+          "envelope_key": "ce02f71165d88566753d147208d98dc106f6991296c497ada73c62ba3c6ae438"
+        },
+        "entries": [
+          {
+            "name": "same clock.time and timestamp",
+            "entry_hash": "zBwWX9PnB6Ss2BfLg3yYM1FD1QvJJgX5PgdTZMw4PtQB9C8KVNVxLhM3JmhiZcYSt67S9skPciZKxbEpqYJHTBBZctcEo",
+            "signed": {
+              "id": "/record/zBwWX6eaeb5ZhToR5AL62215fMiLTZYAtYpnDcBCebF4PJiLWK2n8MnGCArMMZc3nbLvaCGsg51etXpMrdVH5rgd9DUf8/library",
+              "payload": {
+                "op": "PUT",
+                "key": "ce02f71165d88566753d147208d98dc106f6991296c497ada73c62ba3c6ae438",
+                "value": {
+                  "id": "ce02f71165d88566753d147208d98dc106f6991296c497ada73c62ba3c6ae438",
+                  "timestamp": 200,
+                  "v": 1,
+                  "type": "track",
+                  "content": "zBwWXA6xyHNx1PUwAZgT7fPVUhWGDkaZAbGGSxRwrijuCbJnJG7YSB9UssJebEhiWVTV1YuqfuM5L5L6MCpJkZBuu76MA"
+                }
+              },
+              "next": [],
+              "refs": [],
+              "v": 2,
+              "clock": {
+                "id": "02f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9",
+                "time": 2
+              },
+              "key": "02f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9",
+              "sig": "3043021f399130a781a5d7c8a976c97249d91871ea687ac13152892edfb5e7d402fee702202064dcde99ec14e78e94913d99b64851cbf53708e68797c8c4fc0822c67dd1de"
+            }
+          },
+          {
+            "name": "same clock.time, later timestamp",
+            "entry_hash": "zBwWX7ZCEBAxyDqr8QsSQuXmoTpuUeF7pKfbBuytp2WTJoq4EgE8EuWH2wJsefsucLcZ7YRR4yLRrADyrsSTydm6cV9Cp",
+            "signed": {
+              "id": "/record/zBwWX6eaeb5ZhToR5AL62215fMiLTZYAtYpnDcBCebF4PJiLWK2n8MnGCArMMZc3nbLvaCGsg51etXpMrdVH5rgd9DUf8/library",
+              "payload": {
+                "op": "PUT",
+                "key": "ce02f71165d88566753d147208d98dc106f6991296c497ada73c62ba3c6ae438",
+                "value": {
+                  "id": "ce02f71165d88566753d147208d98dc106f6991296c497ada73c62ba3c6ae438",
+                  "timestamp": 200,
+                  "v": 1,
+                  "type": "track",
+                  "content": "zBwWX6CPvNXEknNPLifhj4M5Uz13XwkiYsNxKYpPf2KUu5FYH7GwyqUZ4kTiP1eZd4iYinAyZmCssfuK6B61vSDsYXo7F"
+                }
+              },
+              "next": [],
+              "refs": [],
+              "v": 2,
+              "clock": {
+                "id": "02c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+                "time": 2
+              },
+              "key": "02c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+              "sig": "30440220330244c5571ee50f2df88018e1075fd174d63fccc3dde002813ea4a1f64acbf202206ce0541b3a5ae04115a81e7d6cfa143a5a0420a6b7c3e62cacc571c1927b0db9"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "winner_entry_hash": "zBwWX7ZCEBAxyDqr8QsSQuXmoTpuUeF7pKfbBuytp2WTJoq4EgE8EuWH2wJsefsucLcZ7YRR4yLRrADyrsSTydm6cV9Cp",
+        "live": true
+      }
+    },
+    {
+      "name": "del-tombstones-put",
+      "inputs": {
+        "state_key": {
+          "envelope_key": "ce02f71165d88566753d147208d98dc106f6991296c497ada73c62ba3c6ae438"
+        },
+        "entries": [
+          {
+            "name": "PUT",
+            "entry_hash": "zBwWX9Bnn29fi2XworFdwQPuB6yMyB7iL9XqHepTs13y1izVix96JLwLgLFnTG3wTdMhHJj87p5pxoFeFNT5iRPeW6pz8",
+            "signed": {
+              "id": "/record/zBwWX6eaeb5ZhToR5AL62215fMiLTZYAtYpnDcBCebF4PJiLWK2n8MnGCArMMZc3nbLvaCGsg51etXpMrdVH5rgd9DUf8/library",
+              "payload": {
+                "op": "PUT",
+                "key": "ce02f71165d88566753d147208d98dc106f6991296c497ada73c62ba3c6ae438",
+                "value": {
+                  "id": "ce02f71165d88566753d147208d98dc106f6991296c497ada73c62ba3c6ae438",
+                  "timestamp": 1,
+                  "v": 1,
+                  "type": "track",
+                  "content": "zBwWX6CPvNXEknNPLifhj4M5Uz13XwkiYsNxKYpPf2KUu5FYH7GwyqUZ4kTiP1eZd4iYinAyZmCssfuK6B61vSDsYXo7F"
+                }
+              },
+              "next": [],
+              "refs": [],
+              "v": 2,
+              "clock": {
+                "id": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+                "time": 1
+              },
+              "key": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+              "sig": "3045022100a97fe26a98adecdd310302cf64374442cd8bc047b1d4b22c5040693093f0ce080220495215b20563ddb7da63acb7a590903b77b8f396109a8c3a61af3817c879121a"
+            }
+          },
+          {
+            "name": "DEL citing the PUT",
+            "entry_hash": "zBwWX8HQAW72Bnp7uugc5v9ttarjqNZecTTQHTjRYLt53fzAs6Lq2qiZRdzVwZ9AizB68UwcXhfrjrSBbHecYWBzVku9n",
+            "signed": {
+              "id": "/record/zBwWX6eaeb5ZhToR5AL62215fMiLTZYAtYpnDcBCebF4PJiLWK2n8MnGCArMMZc3nbLvaCGsg51etXpMrdVH5rgd9DUf8/library",
+              "payload": {
+                "op": "DEL",
+                "key": "ce02f71165d88566753d147208d98dc106f6991296c497ada73c62ba3c6ae438",
+                "value": {
+                  "type": "track",
+                  "timestamp": 2
+                }
+              },
+              "next": [
+                "zBwWX9Bnn29fi2XworFdwQPuB6yMyB7iL9XqHepTs13y1izVix96JLwLgLFnTG3wTdMhHJj87p5pxoFeFNT5iRPeW6pz8"
+              ],
+              "refs": [],
+              "v": 2,
+              "clock": {
+                "id": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+                "time": 2
+              },
+              "key": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+              "sig": "30440220303e48e353a64504ac000b5e0e9b6b0c3bc142d3c843940e86b39928ea37b3fa02207a70ee8db281c5ca4e443eccd0dea03aa5e63c5ce82b4b9149cd55bf0a0ab422"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "winner_entry_hash": "zBwWX8HQAW72Bnp7uugc5v9ttarjqNZecTTQHTjRYLt53fzAs6Lq2qiZRdzVwZ9AizB68UwcXhfrjrSBbHecYWBzVku9n",
+        "live": false
+      }
+    },
+    {
+      "name": "older-put-and-del-no-effect",
+      "inputs": {
+        "state_key": {
+          "envelope_key": "ce02f71165d88566753d147208d98dc106f6991296c497ada73c62ba3c6ae438"
+        },
+        "entries": [
+          {
+            "name": "newer PUT",
+            "entry_hash": "zBwWX5r74wb3ZV74A3R2JspJhP8sbdzuYHe9PXv5R5SUxNmr4MLFJbGZBnwcxK1Z4JDTskyte1ZoEB4zbHWGuZ2rdZi3U",
+            "signed": {
+              "id": "/record/zBwWX6eaeb5ZhToR5AL62215fMiLTZYAtYpnDcBCebF4PJiLWK2n8MnGCArMMZc3nbLvaCGsg51etXpMrdVH5rgd9DUf8/library",
+              "payload": {
+                "op": "PUT",
+                "key": "ce02f71165d88566753d147208d98dc106f6991296c497ada73c62ba3c6ae438",
+                "value": {
+                  "id": "ce02f71165d88566753d147208d98dc106f6991296c497ada73c62ba3c6ae438",
+                  "timestamp": 5,
+                  "v": 1,
+                  "type": "track",
+                  "content": "zBwWXA6xyHNx1PUwAZgT7fPVUhWGDkaZAbGGSxRwrijuCbJnJG7YSB9UssJebEhiWVTV1YuqfuM5L5L6MCpJkZBuu76MA"
+                }
+              },
+              "next": [],
+              "refs": [],
+              "v": 2,
+              "clock": {
+                "id": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+                "time": 5
+              },
+              "key": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+              "sig": "3045022100994dad8763e042f3c0a73c144edbe92a6472becb835ac6acd8cb515507153dff02207e94028b79fac9c237e6af9938c39705f33fa1aa50cd173d0b38206e396a08e4"
+            }
+          },
+          {
+            "name": "older PUT, later timestamp",
+            "entry_hash": "zBwWX7RejVMG2i8nhmmvvPXFmxbV28ChfokBLQxoQLR2gkTSB8vFKAsg6cSPeLqsRVDi7YwnvSTwFuRKWLSHGqiC9sByn",
+            "signed": {
+              "id": "/record/zBwWX6eaeb5ZhToR5AL62215fMiLTZYAtYpnDcBCebF4PJiLWK2n8MnGCArMMZc3nbLvaCGsg51etXpMrdVH5rgd9DUf8/library",
+              "payload": {
+                "op": "PUT",
+                "key": "ce02f71165d88566753d147208d98dc106f6991296c497ada73c62ba3c6ae438",
+                "value": {
+                  "id": "ce02f71165d88566753d147208d98dc106f6991296c497ada73c62ba3c6ae438",
+                  "timestamp": 9,
+                  "v": 1,
+                  "type": "track",
+                  "content": "zBwWX89PiSvubRexyDM5USZkZKjCU1LFLkUTrdEHwx1eCRzDiVyB73rWbh32z1bGWodcdpqAKSqYW9vNtdKep5RGFYtek"
+                }
+              },
+              "next": [],
+              "refs": [],
+              "v": 2,
+              "clock": {
+                "id": "02c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+                "time": 2
+              },
+              "key": "02c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+              "sig": "3045022100d3076532be50569ac145ebd7fa5627f6dd64f4b79647d78b73e32b50707d331802203e08e9fa11bf011e811a76ce19fd03f324a8cabc194de8ad26b8e427c1f9d0cd"
+            }
+          },
+          {
+            "name": "older DEL, later timestamp",
+            "entry_hash": "zBwWX7w7CxwGjBUm5wVHaQY3vWz6QooFveCAwtvuXJafJjiKWwwiyDmyQUF9whLSyyS6M2cHQc8HFmmc9GCTShtLsbvmU",
+            "signed": {
+              "id": "/record/zBwWX6eaeb5ZhToR5AL62215fMiLTZYAtYpnDcBCebF4PJiLWK2n8MnGCArMMZc3nbLvaCGsg51etXpMrdVH5rgd9DUf8/library",
+              "payload": {
+                "op": "DEL",
+                "key": "ce02f71165d88566753d147208d98dc106f6991296c497ada73c62ba3c6ae438",
+                "value": {
+                  "type": "track",
+                  "timestamp": 9
+                }
+              },
+              "next": [],
+              "refs": [],
+              "v": 2,
+              "clock": {
+                "id": "02c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+                "time": 3
+              },
+              "key": "02c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+              "sig": "3045022100e335342ca8f809ffeb91a519f47e556e89ff98b366e03265abc16ade67d2e3f302207777e20df4d1353404e78225a1c5e3c1fd31baa2cf547078ce23e3b5481822ce"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "winner_entry_hash": "zBwWX5r74wb3ZV74A3R2JspJhP8sbdzuYHe9PXv5R5SUxNmr4MLFJbGZBnwcxK1Z4JDTskyte1ZoEB4zbHWGuZ2rdZi3U",
+        "live": true
+      }
+    },
+    {
+      "name": "concurrent-labels-pair-shared",
+      "inputs": {
+        "state_key": {
+          "label_pair": [
+            "ce02f71165d88566753d147208d98dc106f6991296c497ada73c62ba3c6ae438",
+            "shared"
+          ]
+        },
+        "entries": [
+          {
+            "name": "k=1 sets mix/a and shared",
+            "entry_hash": "zBwWX54Xyn3V1XhGft3kJHZbRVzXzfvpBNUBiiArKhS6y6TwVuACn6XxQhNJc3fqfueuDFtsVgdYA4X42AmCKqCNyFAvD",
+            "signed": {
+              "id": "/record/zBwWX6eaeb5ZhToR5AL62215fMiLTZYAtYpnDcBCebF4PJiLWK2n8MnGCArMMZc3nbLvaCGsg51etXpMrdVH5rgd9DUf8/library",
+              "payload": {
+                "op": "PUT",
+                "key": "24915a790431649ad7cb2d7124550a11ac3e38aa5db2e719050502aa8607abb1",
+                "value": {
+                  "type": "labels",
+                  "v": 1,
+                  "timestamp": 1,
+                  "set": [
+                    [
+                      "ce02f71165d88566753d147208d98dc106f6991296c497ada73c62ba3c6ae438",
+                      "mix/a"
+                    ],
+                    [
+                      "ce02f71165d88566753d147208d98dc106f6991296c497ada73c62ba3c6ae438",
+                      "shared"
+                    ]
+                  ],
+                  "unset": []
+                }
+              },
+              "next": [],
+              "refs": [],
+              "v": 2,
+              "clock": {
+                "id": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+                "time": 1
+              },
+              "key": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+              "sig": "30440220393c60a958c8b5c29ca8b44e0a602f2fe9b34fd8d27c4c8174c6b512f17b08ce02204393ad5c74b2f9bc44d8f2c19ef09e679995cd2c24b4665a6a549bce4688693c"
+            }
+          },
+          {
+            "name": "k=2 sets mix/b and unsets shared",
+            "entry_hash": "zBwWX5mJLZB9j8YKMGkai5UHqEz5MZd69YzFTcFFFD5dKLPPmUhMJn3ijYWaLn4xkyEJ82hwCaUQZ5KfKiUYWp9kEgLad",
+            "signed": {
+              "id": "/record/zBwWX6eaeb5ZhToR5AL62215fMiLTZYAtYpnDcBCebF4PJiLWK2n8MnGCArMMZc3nbLvaCGsg51etXpMrdVH5rgd9DUf8/library",
+              "payload": {
+                "op": "PUT",
+                "key": "7716a9e1e7547375b35319a897e1ba084625de6d13b5e6c7a64499900a93b894",
+                "value": {
+                  "type": "labels",
+                  "v": 1,
+                  "timestamp": 1,
+                  "set": [
+                    [
+                      "ce02f71165d88566753d147208d98dc106f6991296c497ada73c62ba3c6ae438",
+                      "mix/b"
+                    ]
+                  ],
+                  "unset": [
+                    [
+                      "ce02f71165d88566753d147208d98dc106f6991296c497ada73c62ba3c6ae438",
+                      "shared"
+                    ]
+                  ]
+                }
+              },
+              "next": [],
+              "refs": [],
+              "v": 2,
+              "clock": {
+                "id": "02c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+                "time": 1
+              },
+              "key": "02c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+              "sig": "30440220778452d5b72924315da23da604f55631b65cdc6d4cf996737ebb113e06a8762a02206537ca0f562afac402f7480135ca58f7e46fc59dc605e2122a37798b0cb18471"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "winner_entry_hash": "zBwWX54Xyn3V1XhGft3kJHZbRVzXzfvpBNUBiiArKhS6y6TwVuACn6XxQhNJc3fqfueuDFtsVgdYA4X42AmCKqCNyFAvD",
+        "live": true
+      }
+    },
+    {
+      "name": "concurrent-labels-pair-mix-a",
+      "inputs": {
+        "state_key": {
+          "label_pair": [
+            "ce02f71165d88566753d147208d98dc106f6991296c497ada73c62ba3c6ae438",
+            "mix/a"
+          ]
+        },
+        "entries": [
+          {
+            "name": "k=1 sets mix/a and shared",
+            "entry_hash": "zBwWX54Xyn3V1XhGft3kJHZbRVzXzfvpBNUBiiArKhS6y6TwVuACn6XxQhNJc3fqfueuDFtsVgdYA4X42AmCKqCNyFAvD",
+            "signed": {
+              "id": "/record/zBwWX6eaeb5ZhToR5AL62215fMiLTZYAtYpnDcBCebF4PJiLWK2n8MnGCArMMZc3nbLvaCGsg51etXpMrdVH5rgd9DUf8/library",
+              "payload": {
+                "op": "PUT",
+                "key": "24915a790431649ad7cb2d7124550a11ac3e38aa5db2e719050502aa8607abb1",
+                "value": {
+                  "type": "labels",
+                  "v": 1,
+                  "timestamp": 1,
+                  "set": [
+                    [
+                      "ce02f71165d88566753d147208d98dc106f6991296c497ada73c62ba3c6ae438",
+                      "mix/a"
+                    ],
+                    [
+                      "ce02f71165d88566753d147208d98dc106f6991296c497ada73c62ba3c6ae438",
+                      "shared"
+                    ]
+                  ],
+                  "unset": []
+                }
+              },
+              "next": [],
+              "refs": [],
+              "v": 2,
+              "clock": {
+                "id": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+                "time": 1
+              },
+              "key": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+              "sig": "30440220393c60a958c8b5c29ca8b44e0a602f2fe9b34fd8d27c4c8174c6b512f17b08ce02204393ad5c74b2f9bc44d8f2c19ef09e679995cd2c24b4665a6a549bce4688693c"
+            }
+          },
+          {
+            "name": "k=2 sets mix/b and unsets shared",
+            "entry_hash": "zBwWX5mJLZB9j8YKMGkai5UHqEz5MZd69YzFTcFFFD5dKLPPmUhMJn3ijYWaLn4xkyEJ82hwCaUQZ5KfKiUYWp9kEgLad",
+            "signed": {
+              "id": "/record/zBwWX6eaeb5ZhToR5AL62215fMiLTZYAtYpnDcBCebF4PJiLWK2n8MnGCArMMZc3nbLvaCGsg51etXpMrdVH5rgd9DUf8/library",
+              "payload": {
+                "op": "PUT",
+                "key": "7716a9e1e7547375b35319a897e1ba084625de6d13b5e6c7a64499900a93b894",
+                "value": {
+                  "type": "labels",
+                  "v": 1,
+                  "timestamp": 1,
+                  "set": [
+                    [
+                      "ce02f71165d88566753d147208d98dc106f6991296c497ada73c62ba3c6ae438",
+                      "mix/b"
+                    ]
+                  ],
+                  "unset": [
+                    [
+                      "ce02f71165d88566753d147208d98dc106f6991296c497ada73c62ba3c6ae438",
+                      "shared"
+                    ]
+                  ]
+                }
+              },
+              "next": [],
+              "refs": [],
+              "v": 2,
+              "clock": {
+                "id": "02c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+                "time": 1
+              },
+              "key": "02c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+              "sig": "30440220778452d5b72924315da23da604f55631b65cdc6d4cf996737ebb113e06a8762a02206537ca0f562afac402f7480135ca58f7e46fc59dc605e2122a37798b0cb18471"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "winner_entry_hash": "zBwWX54Xyn3V1XhGft3kJHZbRVzXzfvpBNUBiiArKhS6y6TwVuACn6XxQhNJc3fqfueuDFtsVgdYA4X42AmCKqCNyFAvD",
+        "live": true
+      }
+    },
+    {
+      "name": "concurrent-labels-pair-mix-b",
+      "inputs": {
+        "state_key": {
+          "label_pair": [
+            "ce02f71165d88566753d147208d98dc106f6991296c497ada73c62ba3c6ae438",
+            "mix/b"
+          ]
+        },
+        "entries": [
+          {
+            "name": "k=1 sets mix/a and shared",
+            "entry_hash": "zBwWX54Xyn3V1XhGft3kJHZbRVzXzfvpBNUBiiArKhS6y6TwVuACn6XxQhNJc3fqfueuDFtsVgdYA4X42AmCKqCNyFAvD",
+            "signed": {
+              "id": "/record/zBwWX6eaeb5ZhToR5AL62215fMiLTZYAtYpnDcBCebF4PJiLWK2n8MnGCArMMZc3nbLvaCGsg51etXpMrdVH5rgd9DUf8/library",
+              "payload": {
+                "op": "PUT",
+                "key": "24915a790431649ad7cb2d7124550a11ac3e38aa5db2e719050502aa8607abb1",
+                "value": {
+                  "type": "labels",
+                  "v": 1,
+                  "timestamp": 1,
+                  "set": [
+                    [
+                      "ce02f71165d88566753d147208d98dc106f6991296c497ada73c62ba3c6ae438",
+                      "mix/a"
+                    ],
+                    [
+                      "ce02f71165d88566753d147208d98dc106f6991296c497ada73c62ba3c6ae438",
+                      "shared"
+                    ]
+                  ],
+                  "unset": []
+                }
+              },
+              "next": [],
+              "refs": [],
+              "v": 2,
+              "clock": {
+                "id": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+                "time": 1
+              },
+              "key": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+              "sig": "30440220393c60a958c8b5c29ca8b44e0a602f2fe9b34fd8d27c4c8174c6b512f17b08ce02204393ad5c74b2f9bc44d8f2c19ef09e679995cd2c24b4665a6a549bce4688693c"
+            }
+          },
+          {
+            "name": "k=2 sets mix/b and unsets shared",
+            "entry_hash": "zBwWX5mJLZB9j8YKMGkai5UHqEz5MZd69YzFTcFFFD5dKLPPmUhMJn3ijYWaLn4xkyEJ82hwCaUQZ5KfKiUYWp9kEgLad",
+            "signed": {
+              "id": "/record/zBwWX6eaeb5ZhToR5AL62215fMiLTZYAtYpnDcBCebF4PJiLWK2n8MnGCArMMZc3nbLvaCGsg51etXpMrdVH5rgd9DUf8/library",
+              "payload": {
+                "op": "PUT",
+                "key": "7716a9e1e7547375b35319a897e1ba084625de6d13b5e6c7a64499900a93b894",
+                "value": {
+                  "type": "labels",
+                  "v": 1,
+                  "timestamp": 1,
+                  "set": [
+                    [
+                      "ce02f71165d88566753d147208d98dc106f6991296c497ada73c62ba3c6ae438",
+                      "mix/b"
+                    ]
+                  ],
+                  "unset": [
+                    [
+                      "ce02f71165d88566753d147208d98dc106f6991296c497ada73c62ba3c6ae438",
+                      "shared"
+                    ]
+                  ]
+                }
+              },
+              "next": [],
+              "refs": [],
+              "v": 2,
+              "clock": {
+                "id": "02c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+                "time": 1
+              },
+              "key": "02c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+              "sig": "30440220778452d5b72924315da23da604f55631b65cdc6d4cf996737ebb113e06a8762a02206537ca0f562afac402f7480135ca58f7e46fc59dc605e2122a37798b0cb18471"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "winner_entry_hash": "zBwWX5mJLZB9j8YKMGkai5UHqEz5MZd69YzFTcFFFD5dKLPPmUhMJn3ijYWaLn4xkyEJ82hwCaUQZ5KfKiUYWp9kEgLad",
+        "live": true
+      }
+    }
+  ]
+}

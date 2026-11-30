@@ -1,0 +1,13 @@
+{
+  "name": "record-conformance-suite",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Black-box conformance suite for any Record node binary named by RECORD_NODE_BINARY.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "test": "coverage_file=$(mktemp \"${TMPDIR:-/tmp}/record-conformance-coverage.XXXXXX\") || exit 1; export RECORD_CONFORMANCE_COVERAGE_FILE=\"$coverage_file\"; node --test --test-concurrency=1 'cases/*.test.mjs'; cases_status=$?; node --test 'coverage/*.test.mjs'; coverage_status=$?; rm -f \"$coverage_file\"; [ \"$cases_status\" -eq 0 ] && [ \"$coverage_status\" -eq 0 ]"
+  }
+}

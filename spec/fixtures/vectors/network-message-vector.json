@@ -2,7 +2,7 @@
   "base-secret-scan": "declared-fixture",
   "fixture_id": "F6",
   "generator": "gen-network-message-vector.mjs",
-  "description": "Network messages: the announcement (§5.3.2) and the heads message (§5.4.1), as UTF-8 JSON.",
+  "description": "Network messages: the announcement (§5.3.2) and the heads message (§5.4.1), as UTF-8 JSON. `heads-split-6000` gives a heads set by rule and expects the properties every split of it must have (the split points are the sender's choice). An `announced-*` case gives one announced SignedEntry (`kind` about, with the announced address and its write list, or profile) and expects whether the §5.3.2 trust checks accept it; an ignored entry leaves the rest of the announcement in force.",
   "cases": [
     {
       "name": "announcement",
@@ -82,6 +82,236 @@
       "expected": {
         "json": "{\"type\":\"heads\",\"heads\":[\"zBwWX58W4xgGQCyXAQHz17NN4gavMie9ABm2cMExP1Tt7F1iK4dvop4H7pPnTYQucmGCyXgNY3ohXG5Ai13db918VJUGp\"]}",
         "byte_length": 122
+      }
+    },
+    {
+      "name": "heads-empty",
+      "inputs": {
+        "message": {
+          "type": "heads",
+          "heads": []
+        }
+      },
+      "expected": {
+        "json": "{\"type\":\"heads\",\"heads\":[]}",
+        "byte_length": 27
+      }
+    },
+    {
+      "name": "heads-split-6000",
+      "inputs": {
+        "head_count": 6000,
+        "head_rule": "heads[i] is the content CID (§2.3.1) of the dag-cbor map {\"head\": i}",
+        "first_head": "zBwWX589PDBB6g4RVYPmZmjDjSMg3XNZ3qSkC5isKeRaUomhPcaPtFZV72KSbkDbmUbmavN77HkSZRFic5iQJjb9edyY7",
+        "last_head": "zBwWX8mSVhNvkZZWdf1gtCtrYNaoFmC9guG4NutAm35KqS9T3XPHSUGFHsHegKK4Ej6HdyC8kYxW6oqv5EYdMwHLm63ox"
+      },
+      "expected": {
+        "one_message_byte_length": 576026,
+        "max_message_byte_length": 262144,
+        "minimum_message_count": 3,
+        "incomplete_on_all_but_last": true,
+        "concatenated_heads_equal_input": true
+      }
+    },
+    {
+      "name": "announced-about-verifies",
+      "inputs": {
+        "kind": "about",
+        "address": "/record/zBwWX6eaeb5ZhToR5AL62215fMiLTZYAtYpnDcBCebF4PJiLWK2n8MnGCArMMZc3nbLvaCGsg51etXpMrdVH5rgd9DUf8/library",
+        "write_list": [
+          "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798"
+        ],
+        "entry": {
+          "id": "/record/zBwWX6eaeb5ZhToR5AL62215fMiLTZYAtYpnDcBCebF4PJiLWK2n8MnGCArMMZc3nbLvaCGsg51etXpMrdVH5rgd9DUf8/library",
+          "payload": {
+            "op": "PUT",
+            "key": "a4262e1c9bcbc1721eb3fe13558154460a2b2a2d307daa32532478526ce6ccb1",
+            "value": {
+              "type": "about",
+              "v": 1,
+              "timestamp": 1700000000000,
+              "name": "Spec Fixtures Library"
+            }
+          },
+          "next": [],
+          "refs": [],
+          "v": 2,
+          "clock": {
+            "id": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+            "time": 1
+          },
+          "key": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+          "sig": "3044022077980398e1cbc79f8706c733403a71183f69974084da311312b8eda85ac56112022012261dcc6177fd0f98f89e43c944cf6f6e23711db27fcd152ffa551ba32a0cb4"
+        }
+      },
+      "expected": {
+        "accepted": true
+      }
+    },
+    {
+      "name": "announced-about-tampered-ignored",
+      "inputs": {
+        "kind": "about",
+        "address": "/record/zBwWX6eaeb5ZhToR5AL62215fMiLTZYAtYpnDcBCebF4PJiLWK2n8MnGCArMMZc3nbLvaCGsg51etXpMrdVH5rgd9DUf8/library",
+        "write_list": [
+          "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798"
+        ],
+        "entry": {
+          "id": "/record/zBwWX6eaeb5ZhToR5AL62215fMiLTZYAtYpnDcBCebF4PJiLWK2n8MnGCArMMZc3nbLvaCGsg51etXpMrdVH5rgd9DUf8/library",
+          "payload": {
+            "op": "PUT",
+            "key": "a4262e1c9bcbc1721eb3fe13558154460a2b2a2d307daa32532478526ce6ccb1",
+            "value": {
+              "type": "about",
+              "v": 1,
+              "timestamp": 1700000000000,
+              "name": "Mallory"
+            }
+          },
+          "next": [],
+          "refs": [],
+          "v": 2,
+          "clock": {
+            "id": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+            "time": 1
+          },
+          "key": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+          "sig": "3044022077980398e1cbc79f8706c733403a71183f69974084da311312b8eda85ac56112022012261dcc6177fd0f98f89e43c944cf6f6e23711db27fcd152ffa551ba32a0cb4"
+        }
+      },
+      "expected": {
+        "accepted": false
+      }
+    },
+    {
+      "name": "announced-about-other-library-ignored",
+      "inputs": {
+        "kind": "about",
+        "address": "/record/zBwWX6eaeb5ZhToR5AL62215fMiLTZYAtYpnDcBCebF4PJiLWK2n8MnGCArMMZc3nbLvaCGsg51etXpMrdVH5rgd9DUf8/library",
+        "write_list": [
+          "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798"
+        ],
+        "entry": {
+          "id": "/record/zBwWX6SyzJb6RWmEoKHFSsaBDsnQrXAn37pU7ZkhEwNwce8wsdNCS6metfKQjGaTAn5ou6V5bZtJnAWQhZ294PZ1RjctH/other",
+          "payload": {
+            "op": "PUT",
+            "key": "a4262e1c9bcbc1721eb3fe13558154460a2b2a2d307daa32532478526ce6ccb1",
+            "value": {
+              "type": "about",
+              "v": 1,
+              "timestamp": 1700000000000,
+              "name": "Spec Fixtures Library"
+            }
+          },
+          "next": [],
+          "refs": [],
+          "v": 2,
+          "clock": {
+            "id": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+            "time": 1
+          },
+          "key": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+          "sig": "3044022060bb1a283debbf9494e0091eee5e1918b18d3268baa709fdedfef8b0e45e955a02203a38fd982241d4c0982317950cf836d5072b637fc7265e9cc7aec62af1bcf59e"
+        }
+      },
+      "expected": {
+        "accepted": false
+      }
+    },
+    {
+      "name": "announced-profile-verifies",
+      "inputs": {
+        "kind": "profile",
+        "entry": {
+          "id": "/record/zBwWX5yfKGoxN42dyykh9tRxq4CjbydSPBpNkVzLe5bmjCRib33F7AiUsRGchrTCgvjDvRVJsC89Rv7Wfk17n8sqMkEFx/identity",
+          "payload": {
+            "op": "PUT",
+            "key": "1900eab6c028483d7126599ee6f50de0d27907b5c65fa90524580b4b0f9852b0",
+            "value": {
+              "type": "profile",
+              "v": 1,
+              "timestamp": 1700000000000,
+              "name": "Test",
+              "bio": "A fixture identity."
+            }
+          },
+          "next": [],
+          "refs": [],
+          "v": 2,
+          "clock": {
+            "id": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+            "time": 1
+          },
+          "key": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+          "sig": "3045022100f29bde1b588e288d6adbe0378f538de1c37046e69be9e1961c6d82e1bf1c1b380220237abdda92bff3769642bfac47a1f5fc308bc90a52a00df03c032c51c63f9d42"
+        }
+      },
+      "expected": {
+        "accepted": true
+      }
+    },
+    {
+      "name": "announced-profile-tampered-ignored",
+      "inputs": {
+        "kind": "profile",
+        "entry": {
+          "id": "/record/zBwWX5yfKGoxN42dyykh9tRxq4CjbydSPBpNkVzLe5bmjCRib33F7AiUsRGchrTCgvjDvRVJsC89Rv7Wfk17n8sqMkEFx/identity",
+          "payload": {
+            "op": "PUT",
+            "key": "1900eab6c028483d7126599ee6f50de0d27907b5c65fa90524580b4b0f9852b0",
+            "value": {
+              "type": "profile",
+              "v": 1,
+              "timestamp": 1700000000000,
+              "name": "Mallory",
+              "bio": "A fixture identity."
+            }
+          },
+          "next": [],
+          "refs": [],
+          "v": 2,
+          "clock": {
+            "id": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+            "time": 1
+          },
+          "key": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+          "sig": "3045022100f29bde1b588e288d6adbe0378f538de1c37046e69be9e1961c6d82e1bf1c1b380220237abdda92bff3769642bfac47a1f5fc308bc90a52a00df03c032c51c63f9d42"
+        }
+      },
+      "expected": {
+        "accepted": false
+      }
+    },
+    {
+      "name": "announced-profile-outside-identity-library-ignored",
+      "inputs": {
+        "kind": "profile",
+        "entry": {
+          "id": "/record/zBwWX6eaeb5ZhToR5AL62215fMiLTZYAtYpnDcBCebF4PJiLWK2n8MnGCArMMZc3nbLvaCGsg51etXpMrdVH5rgd9DUf8/library",
+          "payload": {
+            "op": "PUT",
+            "key": "1900eab6c028483d7126599ee6f50de0d27907b5c65fa90524580b4b0f9852b0",
+            "value": {
+              "type": "profile",
+              "v": 1,
+              "timestamp": 1700000000000,
+              "name": "Test",
+              "bio": "A fixture identity."
+            }
+          },
+          "next": [],
+          "refs": [],
+          "v": 2,
+          "clock": {
+            "id": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+            "time": 1
+          },
+          "key": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+          "sig": "3045022100aef3717adbcc75472b1a4cb6107fea3382e28610ded2a518c91164f387e94f24022071ff124de0914afbf042f8fab48d647fbe0a0b5dcae24079f0db9bbdb1b7b95d"
+        }
+      },
+      "expected": {
+        "accepted": false
       }
     }
   ]

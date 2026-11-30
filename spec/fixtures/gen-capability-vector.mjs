@@ -31,35 +31,23 @@
  * Test-only private keys k=1 to k=4. DO NOT USE for anything real.
  */
 
-import { encode, code as dagCborCode } from '@ipld/dag-cbor'
-import { secp256k1 } from '@noble/curves/secp256k1.js'
-import { sha256 } from '@noble/hashes/sha2.js'
-import { sha3_512 } from '@noble/hashes/sha3.js'
-import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils.js'
+import { encode } from '@ipld/dag-cbor'
+import { utf8ToBytes } from '@noble/hashes/utils.js'
 import { CID } from 'multiformats/cid'
-import { create as digestCreate } from 'multiformats/hashes/digest'
 import { base58btc } from 'multiformats/bases/base58'
+import { write_vector_file } from './write-vector-file.mjs'
+import {
+  build_capability, build_grant, build_revocation, compute_cid, derive_library_address, derive_public_key, sha256_hex, sign_entry
+} from './signed-entry-builder.mjs'
 
-const SHA3_512_CODE = 0x14
-
-const cid = (value) =>
-  CID.createV1(dagCborCode, digestCreate(SHA3_512_CODE, sha3_512(encode(value)))).toString(base58btc)
-const sha256_hex = (s) => bytesToHex(sha256(typeof s === 'string' ? utf8ToBytes(s) : s))
-const private_key = (k) => Uint8Array.from(Buffer.from(k.toString(16).padStart(64, '0'), 'hex'))
-const public_key = (k) => bytesToHex(secp256k1.getPublicKey(private_key(k), true))
-const derive_address = (key, library_type, discriminator) => {
-  const wrapper = { params: { address: cid({ write: [key] }) }, type: 'static' }
-  return `/record/${cid({ name: discriminator, type: library_type, accessController: cid(wrapper) })}/${discriminator}`
-}
-
-const OWNER = public_key(1)
-const K2 = public_key(2)
-const K3 = public_key(3)
-const K4 = public_key(4)
-const LIBRARY = derive_address(OWNER, 'recordstore', 'library')
-const LISTENS = derive_address(OWNER, 'listens', 'listens')
-const IDENTITY = derive_address(OWNER, 'identity', 'identity')
-const LABELS = derive_address(OWNER, 'labels', 'labels')
+const OWNER = derive_public_key(1)
+const K2 = derive_public_key(2)
+const K3 = derive_public_key(3)
+const K4 = derive_public_key(4)
+const LIBRARY = derive_library_address(OWNER, 'recordstore', 'library')
+const LISTENS = derive_library_address(OWNER, 'listens', 'listens')
+const IDENTITY = derive_library_address(OWNER, 'identity', 'identity')
+const LABELS = derive_library_address(OWNER, 'labels', 'labels')
 const LIBRARY_TYPE = new Map([[LIBRARY, 'recordstore'], [LISTENS, 'listens'], [IDENTITY, 'identity'], [LABELS, 'labels']])
 const WRITE_LIST = [OWNER]
 // §2.2.1 F2 track content CID.
@@ -81,10 +69,8 @@ const append = (label, { k, next = [], value, op = 'PUT', key, capability_id, li
   const body = payload ?? { op, key: key ?? sha256_hex(encode(value)), value }
   if (capability_id !== undefined) body.capability_id = capability_id
   const clock_time = time ?? (next.length ? Math.max(...next.map((h) => entries.get(h).clock.time)) + 1 : 1)
-  const unsigned = { id: library, payload: body, next, refs: [], v: 2, clock: { id: public_key(k), time: clock_time } }
-  const sig = secp256k1.Signature.fromBytes(secp256k1.sign(sha256(encode(unsigned)), private_key(k)), 'compact')
-  const signed = { ...unsigned, key: public_key(k), sig: bytesToHex(sig.toBytes('der')) }
-  const hash = cid(signed)
+  const unsigned = { id: library, payload: body, next, refs: [], v: 2, clock: { id: derive_public_key(k), time: clock_time } }
+  const { signed, hash } = sign_entry(unsigned, k)
   entries.set(hash, signed)
   label_of.set(hash, label)
   return hash
@@ -93,9 +79,6 @@ const append = (label, { k, next = [], value, op = 'PUT', key, capability_id, li
 const track = (id, timestamp) => ({ id, timestamp, v: 1, type: 'track', content: TRACK_CONTENT })
 const about = (timestamp) => ({ type: 'about', v: 1, timestamp, name: 'Library' })
 const labels = (timestamp, set = [], unset = []) => ({ type: 'labels', v: 1, timestamp, set, unset })
-const capability = (fields) => ({ type: 'capability', v: 1, ...fields })
-const revocation = (timestamp, revokes) => ({ type: 'revocation', v: 1, timestamp, revokes })
-const grant = (key, actions, extra = {}) => ({ grantee: { type: 'key', key }, actions, ...extra })
 
 // --- Shapes (§3.5.5, §3.5.7, §3.5.8): 'ok', 'unknown' (fail closed), or 'malformed' (reject) ---
 
@@ -389,9 +372,9 @@ const put_labels = (label, k, next, value, extra = {}) => append(label, { k, nex
 // Capability C and its revocation.
 const C = append('C: k=2 may write mix/ labels until an expiry', {
   k: 1,
-  value: capability({
+  value: build_capability({
     timestamp: T0,
-    ...grant(K2, ['library.write_label']),
+    ...build_grant(K2, ['library.write_label']),
     filter: MIX,
     conditions: [{ type: 'expires_at', at: EXPIRES_AT }]
   })
@@ -399,7 +382,7 @@ const C = append('C: k=2 may write mix/ labels until an expiry', {
 expect(C, 'accept')
 const W = put_labels('W: k=2 labels track A mix/friends under C', 2, [C], labels(T0 + 1000, [[TRACK_A, 'mix/friends']]), { capability_id: C })
 expect(W, 'accept')
-const R = append('R: owner revokes C, having seen W', { k: 1, next: [W], value: revocation(T0 + 2000, C) })
+const R = append('R: owner revokes C, having seen W', { k: 1, next: [W], value: build_revocation(T0 + 2000, C) })
 expect(R, 'accept')
 expect(put_labels('k=2 label write under C, concurrent with R', 2, [W],
   labels(T0 + 2500, [[TRACK_B, 'mix/friends']]), { capability_id: C }), 'accept, inert')
@@ -421,15 +404,15 @@ expect(put_labels('label write by k=2 with no capability_id', 2, [C], labels(T0 
 
 // Shapes and fail-closed types.
 expect(append('owner capability with no actions (malformed)', {
-  k: 1, value: capability({ timestamp: T0 + 1, ...grant(K2, []) })
+  k: 1, value: build_capability({ timestamp: T0 + 1, ...build_grant(K2, []) })
 }), 'reject: malformed')
 const fail_closed = (label, fields, timestamp) => {
-  const cap = append(label, { k: 1, value: capability({ timestamp, ...fields }) })
+  const cap = append(label, { k: 1, value: build_capability({ timestamp, ...fields }) })
   expect(cap, 'accept')
   return cap
 }
 const U = fail_closed('owner capability, filter not over an unknown node', {
-  ...grant(K2, ['library.write_label']), filter: { type: 'not', filter: { type: 'regex', field: 'label', pattern: '^x' } }
+  ...build_grant(K2, ['library.write_label']), filter: { type: 'not', filter: { type: 'regex', field: 'label', pattern: '^x' } }
 }, T0 + 10)
 expect(put_labels('label write under the unknown-filter capability', 2, [U],
   labels(T0 + 1000, [[TRACK_B, 'mix/friends']]), { capability_id: U }), 'reject: filter fails')
@@ -440,7 +423,7 @@ expect(append('write under the unknown-grantee capability', {
   k: 2, next: [UG], key: TRACK_B, capability_id: UG, value: track(TRACK_B, T0 + 1000)
 }), 'reject: grantee mismatch')
 const UC = fail_closed('owner capability with an unknown condition type', {
-  ...grant(K2, ['library.append_track']), conditions: [{ type: 'before_block', height: 1 }]
+  ...build_grant(K2, ['library.append_track']), conditions: [{ type: 'before_block', height: 1 }]
 }, T0 + 12)
 expect(append('write under the unknown-condition capability', {
   k: 2, next: [UC], key: TRACK_B, capability_id: UC, value: track(TRACK_B, T0 + 1000)
@@ -460,7 +443,7 @@ expect(append('owner label record carrying capability_id, labels library', {
 }), 'reject: capability_id outside recordstore')
 
 // Label records (§2.5) and the labels library (§4.9).
-const T = fail_closed('T: owner grants k=2 write_label', grant(K2, ['library.write_label']), T0 + 20)
+const T = fail_closed('T: owner grants k=2 write_label', build_grant(K2, ['library.write_label']), T0 + 20)
 const TL = put_labels('k=2 labels track T, which no library holds, under T', 2, [T],
   labels(T0 + 21, [[TRACK_T, 'a'], [TRACK_T, 'b']]), { capability_id: T })
 expect(TL, 'accept')
@@ -506,22 +489,22 @@ expect(append('label record by k=2, labels library', {
 }), 'reject: not in write list')
 
 // Delegation.
-const D = fail_closed('D: owner grants k=2 grant and append', grant(K2, ['library.grant_capability', 'library.append_track']), T0 + 30)
+const D = fail_closed('D: owner grants k=2 grant and append', build_grant(K2, ['library.grant_capability', 'library.append_track']), T0 + 30)
 const D1 = append('D1: k=2 grants k=3 append_track under D', {
   k: 2, next: [D], capability_id: D,
-  value: capability({ timestamp: T0 + 31, grantee: { type: 'key_set', keys: [K3] }, actions: ['library.append_track'] })
+  value: build_capability({ timestamp: T0 + 31, grantee: { type: 'key_set', keys: [K3] }, actions: ['library.append_track'] })
 })
 expect(D1, 'accept')
 const DW = append('k=3 write under D1', { k: 3, next: [D1], key: TRACK_B, capability_id: D1, value: track(TRACK_B, T0 + 32) })
 expect(DW, 'accept')
 const D2 = append('D2: k=2 grants k=3 update_about under D', {
-  k: 2, next: [D], capability_id: D, value: capability({ timestamp: T0 + 33, ...grant(K3, ['library.update_about']) })
+  k: 2, next: [D], capability_id: D, value: build_capability({ timestamp: T0 + 33, ...build_grant(K3, ['library.update_about']) })
 })
 expect(D2, 'accept')
 expect(append('k=3 About PUT under D2, which D does not cover', {
   k: 3, next: [D2], key: ABOUT_KEY, capability_id: D2, value: about(T0 + 34)
 }), 'reject: action not granted up the chain')
-const DR = append('DR: k=2 revokes D1, which it issued', { k: 2, next: [DW], capability_id: D, value: revocation(T0 + 35, D1) })
+const DR = append('DR: k=2 revokes D1, which it issued', { k: 2, next: [DW], capability_id: D, value: build_revocation(T0 + 35, D1) })
 expect(DR, 'accept')
 expect(append('k=3 write under D1 with DR in its causal past', {
   k: 3, next: [DR], key: TRACK_B, capability_id: D1, value: track(TRACK_B, T0 + 36)
@@ -530,36 +513,36 @@ expect(append('k=3 write under D1 concurrent with DR', {
   k: 3, next: [DW], key: TRACK_B, capability_id: D1, value: track(TRACK_B, T0 + 38)
 }), 'accept, inert')
 expect(append('k=3 revokes D2, which it did not issue', {
-  k: 3, next: [D1, D2], capability_id: D1, value: revocation(T0 + 37, D2)
+  k: 3, next: [D1, D2], capability_id: D1, value: build_revocation(T0 + 37, D2)
 }), 'reject: revocation out of scope')
 
 const F = fail_closed('F: owner grants k=2 grant and write_label, mix/ only', {
-  ...grant(K2, ['library.grant_capability', 'library.write_label']), filter: MIX
+  ...build_grant(K2, ['library.grant_capability', 'library.write_label']), filter: MIX
 }, T0 + 40)
 const F1 = append('F1: k=2 grants k=3 write_label under the filtered F', {
-  k: 2, next: [F], capability_id: F, value: capability({ timestamp: T0 + 41, ...grant(K3, ['library.write_label']) })
+  k: 2, next: [F], capability_id: F, value: build_capability({ timestamp: T0 + 41, ...build_grant(K3, ['library.write_label']) })
 })
 expect(F1, 'accept')
 expect(put_labels('k=3 unsets mix/friends under F1', 3, [F1], labels(T0 + 42, [], [[TRACK_B, 'mix/friends']]), { capability_id: F1 }), 'accept')
 expect(put_labels('k=3 labels other under F1', 3, [F1], labels(T0 + 43, [[TRACK_B, 'other']]), { capability_id: F1 }),
   'reject: filter fails up the chain')
 
-const E = fail_closed('E: owner grants k=2 grant and append', grant(K2, ['library.grant_capability', 'library.append_track']), T0 + 50)
+const E = fail_closed('E: owner grants k=2 grant and append', build_grant(K2, ['library.grant_capability', 'library.append_track']), T0 + 50)
 const E1 = append('E1: k=2 grants k=3 append_track under E', {
-  k: 2, next: [E], capability_id: E, value: capability({ timestamp: T0 + 51, ...grant(K3, ['library.append_track']) })
+  k: 2, next: [E], capability_id: E, value: build_capability({ timestamp: T0 + 51, ...build_grant(K3, ['library.append_track']) })
 })
 expect(E1, 'accept')
-const RE = append('owner revokes E, the parent of E1', { k: 1, next: [E1], value: revocation(T0 + 52, E) })
+const RE = append('owner revokes E, the parent of E1', { k: 1, next: [E1], value: build_revocation(T0 + 52, E) })
 expect(RE, 'accept')
 expect(append('k=3 write under E1 after its parent is revoked', {
   k: 3, next: [RE], key: TRACK_B, capability_id: E1, value: track(TRACK_B, T0 + 53)
 }), 'reject: revoked in causal past')
 
-let G = fail_closed('G1: owner grants k=2 grant and append', grant(K2, ['library.grant_capability', 'library.append_track']), T0 + 60)
+let G = fail_closed('G1: owner grants k=2 grant and append', build_grant(K2, ['library.grant_capability', 'library.append_track']), T0 + 60)
 for (let i = 2; i <= 9; i++) {
   G = append(`G${i}: k=2 regrants to itself under G${i - 1}`, {
     k: 2, next: [G], capability_id: G,
-    value: capability({ timestamp: T0 + 60 + i, ...grant(K2, ['library.grant_capability', 'library.append_track']) })
+    value: build_capability({ timestamp: T0 + 60 + i, ...build_grant(K2, ['library.grant_capability', 'library.append_track']) })
   })
   expect(G, 'accept')
 }
@@ -567,12 +550,12 @@ expect(append('k=2 write under G9, a chain of 9', {
   k: 2, next: [G], key: TRACK_B, capability_id: G, value: track(TRACK_B, T0 + 70)
 }), 'reject: chain too long')
 
-const S1 = fail_closed('S1: owner grants k=2 grant and append', grant(K2, ['library.grant_capability', 'library.append_track']), T0 + 80)
+const S1 = fail_closed('S1: owner grants k=2 grant and append', build_grant(K2, ['library.grant_capability', 'library.append_track']), T0 + 80)
 const S2 = append('S2: k=2 grants itself append_track under S1', {
-  k: 2, next: [S1], capability_id: S1, value: capability({ timestamp: T0 + 81, ...grant(K2, ['library.append_track']) })
+  k: 2, next: [S1], capability_id: S1, value: build_capability({ timestamp: T0 + 81, ...build_grant(K2, ['library.append_track']) })
 })
 expect(S2, 'accept')
-const RS = append('k=2 revokes S2 citing S2 (self-reference)', { k: 2, next: [S2], capability_id: S2, value: revocation(T0 + 82, S2) })
+const RS = append('k=2 revokes S2 citing S2 (self-reference)', { k: 2, next: [S2], capability_id: S2, value: build_revocation(T0 + 82, S2) })
 expect(RS, 'accept, inert')
 expect(append('k=2 write under S2 after the inert self-revocation', {
   k: 2, next: [RS], key: TRACK_B, capability_id: S2, value: track(TRACK_B, T0 + 83)
@@ -584,16 +567,16 @@ expect(append('k=2 write under S2 after the inert self-revocation', {
 // Step 2 makes RA effective first; RB withdraws H2 afterwards but does
 // not undo RA. Y, a write under E in RB's past but not RA's, is inert
 // only because RA is effective.
-const H1 = fail_closed('H1: owner grants k=2 grant and append', grant(K2, ['library.grant_capability', 'library.append_track']), T0 + 90)
+const H1 = fail_closed('H1: owner grants k=2 grant and append', build_grant(K2, ['library.grant_capability', 'library.append_track']), T0 + 90)
 const H2 = append('H2: k=2 grants k=3 grant and append under H1', {
-  k: 2, next: [H1], capability_id: H1, value: capability({ timestamp: T0 + 91, ...grant(K3, ['library.grant_capability', 'library.append_track']) })
+  k: 2, next: [H1], capability_id: H1, value: build_capability({ timestamp: T0 + 91, ...build_grant(K3, ['library.grant_capability', 'library.append_track']) })
 })
 expect(H2, 'accept')
 const HE = append('E: k=3 grants k=4 append_track under H2', {
-  k: 3, next: [H2], capability_id: H2, value: capability({ timestamp: T0 + 92, ...grant(K4, ['library.append_track']) })
+  k: 3, next: [H2], capability_id: H2, value: build_capability({ timestamp: T0 + 92, ...build_grant(K4, ['library.append_track']) })
 })
 expect(HE, 'accept')
-const RA = append('RA: k=3 revokes E citing H2 (clock 4)', { k: 3, next: [HE], capability_id: H2, value: revocation(T0 + 93, HE) })
+const RA = append('RA: k=3 revokes E citing H2 (clock 4)', { k: 3, next: [HE], capability_id: H2, value: build_revocation(T0 + 93, HE) })
 expect(RA, 'accept')
 const HY = append('Y: k=4 write under E, concurrent with RA', {
   k: 4, next: [HE], key: TRACK_B, capability_id: HE, value: track(TRACK_B, T0 + 94)
@@ -602,12 +585,12 @@ expect(HY, 'accept, inert')
 const HW = append('k=2 write under H1', { k: 2, next: [HE], key: TRACK_A, capability_id: H1, value: track(TRACK_A, T0 + 95) })
 expect(HW, 'accept')
 const RB = append('RB: k=2 revokes H2 (clock 5), concurrent with RA', {
-  k: 2, next: [HW, HY], capability_id: H1, value: revocation(T0 + 96, H2)
+  k: 2, next: [HW, HY], capability_id: H1, value: build_revocation(T0 + 96, H2)
 })
 expect(RB, 'accept')
 
 // Head fan-out (§4.2, §5.4.2 item 2).
-const SP = fail_closed('SP: owner grants k=2 append_track', grant(K2, ['library.append_track']), T0 + 100)
+const SP = fail_closed('SP: owner grants k=2 append_track', build_grant(K2, ['library.append_track']), T0 + 100)
 const spam = []
 for (let i = 0; i < 257; i++) {
   const id = sha256_hex(`spam-${i}`)
@@ -675,3 +658,18 @@ for (const [label, ok] of extra) {
 }
 console.log(`\n${expected.size} cases. Overall:`, all_pass ? 'PASS' : 'FAIL')
 if (!all_pass) process.exit(1)
+
+// Every case names one entry. The shared entry graph is the union of the
+// cases' `signed` objects: deliver all of them (in case order), then each
+// case's expected verdict is for its entry_hash.
+const verdict_class = (v) => (v === 'accept' ? 'accept' : v === 'accept, inert' ? 'inert' : 'reject')
+write_vector_file({
+  generator_url: import.meta.url,
+  fixture_id: 'F10',
+  description: 'Capability verdicts (§3.5.5 to §3.5.10, §4.2): each case names one entry of a shared graph and its receive-side verdict, accept, inert (merged, no effect) or reject. The graph is the union of every case\'s `signed` object, delivered in case order; library_type is the library kind the entry\'s id addresses. A revocation case also gives `effective`, whether it is in the §3.5.10 effective revocation set once the whole graph is merged.',
+  cases: [...expected].map(([hash, want]) => ({
+    name: label_of.get(hash),
+    inputs: { entry_hash: hash, library_type: LIBRARY_TYPE.get(entries.get(hash).id), signed: entries.get(hash) },
+    expected: is_revocation(hash) ? { verdict: verdict_class(want), effective: effective.includes(hash) } : { verdict: verdict_class(want) }
+  }))
+})

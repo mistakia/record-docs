@@ -17,6 +17,8 @@ import { bytesToHex } from '@noble/hashes/utils.js'
 import { CID } from 'multiformats/cid'
 import * as dagCbor from '@ipld/dag-cbor'
 import { create as digestCreate } from 'multiformats/hashes/digest'
+import { sha256 } from '@noble/hashes/sha2.js'
+import { base32 } from 'multiformats/bases/base32'
 import { write_vector_file } from './write-vector-file.mjs'
 
 const EXPECTED_HEX = 'a16568656c6c6f65776f726c64'
@@ -63,9 +65,35 @@ if (!match) {
   process.exit(1)
 }
 
+// §2.3.1 sha256 helper, and two CID strings that are not §2.1 content CIDs:
+// the same CID in base32, and a sha2-256 CID as legacy libraries carry.
+const SHA256_HELLO = '2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824'
+const sha256Hello = bytesToHex(sha256(new TextEncoder().encode('hello')))
+const LEGACY_SHA2_CID = 'zdpuAqyy2yLfTpevS4pxfVadSmS14oRNAXMvnAYet9zKwSqZc'
+// A content CID is base58btc ('z'), CIDv1, dag-cbor codec, sha3-512 multihash.
+const isContentCid = (s) => {
+  if (!s.startsWith('z')) return false
+  const parsed = CID.parse(s, base58btc)
+  return parsed.version === 1 && parsed.code === dagCbor.code && parsed.multihash.code === SHA3_512_CODE && parsed.multihash.size === 64
+}
+const base32Form = cid.toString(base32)
+const cidChecks = [
+  ['sha256("hello") matches §2.3.1', sha256Hello === SHA256_HELLO],
+  ['the hello-world CID is a content CID', isContentCid(cidStrB58)],
+  ['its base32 form is not', !isContentCid(base32Form)],
+  ['a sha2-256 CID is not', !isContentCid(LEGACY_SHA2_CID)]
+]
+for (const [label, ok] of cidChecks) console.log('  ' + (ok ? 'PASS' : 'FAIL') + ': ' + label)
+if (cidChecks.some(([, ok]) => !ok)) process.exit(1)
+
 write_vector_file({
   generator_url: import.meta.url,
   fixture_id: 'F1',
-  description: 'Content CID (§2.3.1): dag-cbor, sha3-512, CIDv1 dag-cbor codec, base58btc.',
-  cases: [{ name: 'hello-world', inputs: { value: payload }, expected: { cbor_hex: cborHex, sha3_512_hex: bytesToHex(digest), cid: cidStrB58 } }]
+  description: 'Content CID (§2.1, §2.3.1): dag-cbor, sha3-512, CIDv1 dag-cbor codec, base58btc. A `value` case expects its bytes, digest and CID; the `utf8` case expects its sha256; a `cid` case expects whether the string is a §2.1 content CID.',
+  cases: [
+    { name: 'hello-world', inputs: { value: payload }, expected: { cbor_hex: cborHex, sha3_512_hex: bytesToHex(digest), cid: cidStrB58 } },
+    { name: 'sha256-hello', inputs: { utf8: 'hello' }, expected: { sha256_hex: sha256Hello } },
+    { name: 'base32-cid-is-not-content-cid', inputs: { cid: base32Form }, expected: { valid_content_cid: false } },
+    { name: 'sha2-256-cid-is-not-content-cid', inputs: { cid: LEGACY_SHA2_CID }, expected: { valid_content_cid: false } }
+  ]
 })

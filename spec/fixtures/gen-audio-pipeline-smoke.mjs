@@ -39,6 +39,7 @@ import { fileURLToPath } from 'node:url'
 import { createHash } from 'node:crypto'
 import { importer } from 'ipfs-unixfs-importer'
 import { base58btc } from 'multiformats/bases/base58'
+import { write_vector_file } from './write-vector-file.mjs'
 import { EXPECTED_SYNTH_CID, IMPORT_PROFILE, SYNTH_BYTES, synth_bytes } from './multi-block-input.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -268,3 +269,16 @@ if (!allPass) {
   process.exit(1)
 }
 console.log('\nOverall: PASS')
+
+// Multi-block CIDs stay in unixfs-vector.json; this file carries the
+// ffmpeg and fpcalc dependent outputs only.
+write_vector_file({
+  generator_url: import.meta.url,
+  fixture_id: 'F7',
+  description: 'Audio pipeline smoke (§6.1.5, §6.2.4, §6.4.1): the chirp fixture\'s Chromaprint fingerprint, track id, and the unixfs-v1-2025 CID of its tag-stripped audio. Needs the `toolchain` versions (ffmpeg 7.1.1, fpcalc 1.5.1) to reproduce: ffmpeg with `source_flags` regenerates the committed source byte for byte (`source_sha256`), and the fingerprint is also what an import\'s content.tags.acoustid_fingerprint carries.',
+  cases: [{
+    name: 'chirp-10s-pipeline',
+    inputs: { source_file: 'audio/chirp-10s.flac', toolchain: PINNED, source_flags: SOURCE_FLAGS, fpcalc_flags: ['-json', '-algorithm', '2'], tag_strip_flags: STRIP_FLAGS },
+    expected: { source_sha256: sha256Hex(readFileSync(AUDIO_PATH)), fingerprint, track_id: trackId, stripped_audio_sha256: audioIdentity, audio_cid: audioCid.toString(base58btc) }
+  }]
+})
