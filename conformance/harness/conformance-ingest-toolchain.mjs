@@ -1,5 +1,5 @@
-// The pinned ingest toolchain (spec sections 6.1.5 and 6.2.4): ffmpeg 7.1.1
-// and fpcalc 1.5.1, found on PATH and handed to the node as ffmpeg_path and
+// The pinned ingest toolchain (spec sections 6.1.5 and 6.2.4): ffmpeg 9.1
+// and fpcalc 1.6.2, found on PATH and handed to the node as ffmpeg_path and
 // fpcalc_path. A missing or unpinned tool is an error, never a skip, so a
 // run without the toolchain cannot pass its ingest cases by leaving them out.
 
@@ -11,8 +11,8 @@ import { promisify } from 'node:util'
 
 const run_file = promisify(execFile)
 
-export const PINNED_FFMPEG_VERSION = '7.1.1'
-export const PINNED_FPCALC_VERSION = '1.5.1'
+export const PINNED_FFMPEG_VERSION = '9.1'
+export const PINNED_FPCALC_VERSION = '1.6.2'
 
 // The F7 chirp, the one committed audio input; every other input derives from it.
 export const F7_CHIRP_PATH = fileURLToPath(new URL('../../spec/fixtures/audio/chirp-10s.flac', import.meta.url))
@@ -31,7 +31,7 @@ const find_on_path = async (name) => {
   return undefined
 }
 
-// A distribution suffix on the pinned version (7.1.1-1ubuntu1) still matches.
+// A distribution suffix on the pinned version (9.1-1ubuntu1) still matches.
 const matches_pin = (version, pin) => version === pin || version.startsWith(`${pin}-`)
 
 const locate_pinned_tool = async ({ name, pin, version_pattern }) => {

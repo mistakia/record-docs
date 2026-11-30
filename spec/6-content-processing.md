@@ -71,8 +71,8 @@ tag-stripping operation (§6.2).
 
 **Reference vector.** Against the committed
 `spec/fixtures/audio/chirp-10s.flac` source (10 seconds of two rising
-tones, 44.1 kHz mono, 16-bit FLAC, bitexact, no metadata; 156783
-bytes), the pinned toolchain (ffmpeg 7.1.1, fpcalc 1.5.1 / Chromaprint
+tones, 44.1 kHz mono, 16-bit FLAC, bitexact, no metadata; 207468
+bytes), the pinned toolchain (ffmpeg 9.1, fpcalc 1.6.2 / Chromaprint
 algorithm 2) emits a fingerprint of 59 values, all distinct:
 
 ```
@@ -199,10 +199,10 @@ deduplication at the audio layer.
 **Reference vector.** Against the committed
 `spec/fixtures/audio/chirp-10s.flac` source under the pinned
 toolchain, the §6.2.3 ffmpeg flags produce a tag-stripped blob of
-156783 bytes with the deterministic content-identity hash:
+207468 bytes with the deterministic content-identity hash:
 
 ```
-sha256(tag-stripped bytes) = 030b44581e3f0bc77407faaf3958de78a95b257b1475bf0a65dc4a5df45a750a
+sha256(tag-stripped bytes) = 675c60417ce77c611efef0ae7992f11e5add926539c1da95a47609db9adcbc2a
 ```
 
 (The source FLAC was authored with `-bitexact -map_metadata -1` so
@@ -218,8 +218,8 @@ The base58btc string is the stored form; the base32 line is the
 same CID, shown for reference only.
 
 ```
-content.hash (stored): zb2rhWrAP3dch4trZWGArAEEN8mqFPhsQ2Jojbedxdq8MtCgH
-base32 (informative):  bafkreiadbncfqhr7bpdxib72v44vrxtyvfnsk6yuow7quzo4jjo7iwtvbi
+content.hash (stored): zb2rhdbktDmX3nRxMzU1aman9dqYXpvDwgii4QZzC2QFyYwn9
+base32 (informative):  bafkreidhlrqec7hhprqr57xqvz4zf4i6llozezjzyhnjljdwbhnzvxf4fi
 ```
 
 **Multi-block vector.** Profiles differ once a blob spans more than

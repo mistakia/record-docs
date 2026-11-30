@@ -46,8 +46,8 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 const AUDIO_PATH = join(HERE, 'audio', 'chirp-10s.flac')
 
 const PINNED = {
-  ffmpeg: '7.1.1',
-  fpcalc: '1.5.1'
+  ffmpeg: '9.1',
+  fpcalc: '1.6.2'
 }
 
 // Two rising tones, so the chroma, and with it the fingerprint, changes
@@ -224,9 +224,9 @@ const synthLegacyChunkCid = await importCid(synth, { cidVersion: 1, rawLeaves: t
 
 const EXPECTED_FP = 'AQAAO9HSRskFaTmP8EezzAze486RpyfSE7ObBPc0_DixJ9QkDfWNRM-Rf_jx46mO_kj6Bcdd7McTQvuRPjLKHKc_JD-iF19jXMV_MFHiwPlxRMqN48Fz42eO5Sc2Pxl-4eGPq4uR20JDyzjc-NjvoHkWMN-ywyfGD-mPZN7RPwBAjAUEIWIINgJwoSQilCgPmBDMeSMAEo4yQhQjUBIiBFRUVAKIAMAwgAAwSKAgBCKAAUIBIAA'
 const EXPECTED_TRACK_ID = '13f92b74d4d33accd2424b87914fbc6d087b7557fb2166330756bdcddcd8b6db'
-const EXPECTED_AUDIO_IDENTITY = '030b44581e3f0bc77407faaf3958de78a95b257b1475bf0a65dc4a5df45a750a'
+const EXPECTED_AUDIO_IDENTITY = '675c60417ce77c611efef0ae7992f11e5add926539c1da95a47609db9adcbc2a'
 // base58btc is the stored form (§2.4.1).
-const EXPECTED_AUDIO_CID = 'zb2rhWrAP3dch4trZWGArAEEN8mqFPhsQ2Jojbedxdq8MtCgH'
+const EXPECTED_AUDIO_CID = 'zb2rhdbktDmX3nRxMzU1aman9dqYXpvDwgii4QZzC2QFyYwn9'
 
 console.log('\n=== §6.1.5 + §6.2.4 + §6.4.1 Audio Pipeline Smoke ===\n')
 console.log('Source: ' + AUDIO_PATH)
@@ -275,7 +275,7 @@ console.log('\nOverall: PASS')
 write_vector_file({
   generator_url: import.meta.url,
   fixture_id: 'F7',
-  description: 'Audio pipeline smoke (§6.1.5, §6.2.4, §6.4.1): the chirp fixture\'s Chromaprint fingerprint, track id, and the unixfs-v1-2025 CID of its tag-stripped audio. Needs the `toolchain` versions (ffmpeg 7.1.1, fpcalc 1.5.1) to reproduce: ffmpeg with `source_flags` regenerates the committed source byte for byte (`source_sha256`), and the fingerprint is also what an import\'s content.tags.acoustid_fingerprint carries.',
+  description: 'Audio pipeline smoke (§6.1.5, §6.2.4, §6.4.1): the chirp fixture\'s Chromaprint fingerprint, track id, and the unixfs-v1-2025 CID of its tag-stripped audio. Needs the `toolchain` versions (ffmpeg 9.1, fpcalc 1.6.2) to reproduce: ffmpeg with `source_flags` regenerates the committed source byte for byte (`source_sha256`), and the fingerprint is also what an import\'s content.tags.acoustid_fingerprint carries.',
   cases: [{
     name: 'chirp-10s-pipeline',
     inputs: { source_file: 'audio/chirp-10s.flac', toolchain: PINNED, source_flags: SOURCE_FLAGS, fpcalc_flags: ['-json', '-algorithm', '2'], tag_strip_flags: STRIP_FLAGS },

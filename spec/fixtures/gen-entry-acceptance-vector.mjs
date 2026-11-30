@@ -360,7 +360,7 @@ const del = (type, extras = {}) => ({ op: 'DEL', key: TRACK_ID, value: { type, t
 add('labels-library-del', opened({ chain: LABELS, batches: [owner_puts(LABELS, [del('track')])] }))
 add('del-with-content-cid', opened({ chain: RECORDSTORE, batches: [owner_puts(RECORDSTORE, [del('track', { content: CONTENT })])] }))
 {
-  const v1 = (type) => ({ id: TRACK_ID, timestamp: 1, v: 1, type, content: 'zb2rhWrAP3dch4trZWGArAEEN8mqFPhsQ2Jojbedxdq8MtCgH' })
+  const v1 = (type) => ({ id: TRACK_ID, timestamp: 1, v: 1, type, content: 'zb2rhdbktDmX3nRxMzU1aman9dqYXpvDwgii4QZzC2QFyYwn9' })
   const blocks = owner_puts(RECORDSTORE, [del('log'), { op: 'PUT', key: TRACK_ID, value: v1('log') }, { op: 'PUT', key: TRACK_ID, value: v1('about') }])
   add('version-1-log-and-about-no-effect', opened({ chain: RECORDSTORE, batches: [blocks], accept: blocks }))
 }
@@ -399,7 +399,7 @@ add('del-with-content-cid', opened({ chain: RECORDSTORE, batches: [owner_puts(RE
 {
   const OWN = RECORDSTORE.address
   const FRIEND = derive_library_address(key(2), 'recordstore', 'library')
-  const PIN_SOURCE_CID = 'zb2rhWrAP3dch4trZWGArAEEN8mqFPhsQ2Jojbedxdq8MtCgH'
+  const PIN_SOURCE_CID = 'zb2rhdbktDmX3nRxMzU1aman9dqYXpvDwgii4QZzC2QFyYwn9'
   const PROFILE_KEY = sha256_hex('profile')
   const malformed = [
     { op: 'PUT', key: sha256_hex(PIN_SOURCE_CID), value: { type: 'pin', v: 1, timestamp: T0, cid: PIN_SOURCE_CID } },

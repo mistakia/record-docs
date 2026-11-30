@@ -94,8 +94,8 @@ these versions:
 
 | Tool     | Pinned version | Notes                                                       |
 | -------- | -------------- | ----------------------------------------------------------- |
-| `ffmpeg` | 7.1.1          | Chirp synthesis + tag-strip per §6.2.3 reference flags.      |
-| `fpcalc` | 1.5.1          | Chromaprint algorithm 2; produces the §6.1 fingerprint.      |
+| `ffmpeg` | 9.1            | Chirp synthesis + tag-strip per §6.2.3 reference flags.      |
+| `fpcalc` | 1.6.2          | Chromaprint algorithm 2; produces the §6.1 fingerprint.      |
 
 `gen-audio-pipeline-smoke.mjs` runs a `-version` preflight on both
 binaries and aborts with a clear error if the runtime versions do

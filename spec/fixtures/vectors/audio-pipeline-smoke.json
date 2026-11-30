@@ -2,15 +2,15 @@
   "base-secret-scan": "declared-fixture",
   "fixture_id": "F7",
   "generator": "gen-audio-pipeline-smoke.mjs",
-  "description": "Audio pipeline smoke (§6.1.5, §6.2.4, §6.4.1): the chirp fixture's Chromaprint fingerprint, track id, and the unixfs-v1-2025 CID of its tag-stripped audio. Needs the `toolchain` versions (ffmpeg 7.1.1, fpcalc 1.5.1) to reproduce: ffmpeg with `source_flags` regenerates the committed source byte for byte (`source_sha256`), and the fingerprint is also what an import's content.tags.acoustid_fingerprint carries.",
+  "description": "Audio pipeline smoke (§6.1.5, §6.2.4, §6.4.1): the chirp fixture's Chromaprint fingerprint, track id, and the unixfs-v1-2025 CID of its tag-stripped audio. Needs the `toolchain` versions (ffmpeg 9.1, fpcalc 1.6.2) to reproduce: ffmpeg with `source_flags` regenerates the committed source byte for byte (`source_sha256`), and the fingerprint is also what an import's content.tags.acoustid_fingerprint carries.",
   "cases": [
     {
       "name": "chirp-10s-pipeline",
       "inputs": {
         "source_file": "audio/chirp-10s.flac",
         "toolchain": {
-          "ffmpeg": "7.1.1",
-          "fpcalc": "1.5.1"
+          "ffmpeg": "9.1",
+          "fpcalc": "1.6.2"
         },
         "source_flags": [
           "-y",
@@ -49,11 +49,11 @@
         ]
       },
       "expected": {
-        "source_sha256": "030b44581e3f0bc77407faaf3958de78a95b257b1475bf0a65dc4a5df45a750a",
+        "source_sha256": "675c60417ce77c611efef0ae7992f11e5add926539c1da95a47609db9adcbc2a",
         "fingerprint": "AQAAO9HSRskFaTmP8EezzAze486RpyfSE7ObBPc0_DixJ9QkDfWNRM-Rf_jx46mO_kj6Bcdd7McTQvuRPjLKHKc_JD-iF19jXMV_MFHiwPlxRMqN48Fz42eO5Sc2Pxl-4eGPq4uR20JDyzjc-NjvoHkWMN-ywyfGD-mPZN7RPwBAjAUEIWIINgJwoSQilCgPmBDMeSMAEo4yQhQjUBIiBFRUVAKIAMAwgAAwSKAgBCKAAUIBIAA",
         "track_id": "13f92b74d4d33accd2424b87914fbc6d087b7557fb2166330756bdcddcd8b6db",
-        "stripped_audio_sha256": "030b44581e3f0bc77407faaf3958de78a95b257b1475bf0a65dc4a5df45a750a",
-        "audio_cid": "zb2rhWrAP3dch4trZWGArAEEN8mqFPhsQ2Jojbedxdq8MtCgH"
+        "stripped_audio_sha256": "675c60417ce77c611efef0ae7992f11e5add926539c1da95a47609db9adcbc2a",
+        "audio_cid": "zb2rhdbktDmX3nRxMzU1aman9dqYXpvDwgii4QZzC2QFyYwn9"
       }
     }
   ]
