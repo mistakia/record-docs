@@ -61,7 +61,7 @@ This repo is the **single source of truth for Record protocol semantics**. The o
 
 ## Scope
 
-**Belongs in this repo**: protocol specification chapters, OpenAPI definition, the doc site generator, examples and fixtures.
+**Belongs in this repo**: protocol specification chapters, OpenAPI definition, the doc site generator, examples and fixtures, and the black-box conformance suite in `conformance/`. That suite, run against a node binary, plus the JSON vectors in `spec/fixtures/vectors/`, is the definition of parity for any Record node implementation; see [[conformance/README.md]].
 
 **Belongs elsewhere**:
 

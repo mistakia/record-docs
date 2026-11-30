@@ -1,0 +1,112 @@
+name: Conformance suite
+
+# Two checks on every change to the spec, its fixtures or the suite:
+# - vectors: every generator reruns clean and rewrites its JSON byte for byte.
+# - node: the black-box suite in conformance/ passes against the reference
+#   TypeScript node at the commit pinned below.
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'spec/**'
+      - 'conformance/**'
+      - '.github/workflows/conformance-suite.yml'
+  pull_request:
+    paths:
+      - 'spec/**'
+      - 'conformance/**'
+      - '.github/workflows/conformance-suite.yml'
+
+permissions:
+  contents: read
+
+env:
+  # The reference node the suite must pass against. Bump it when a record-node
+  # fix lands; its cli/fetch-toolchain.sh also supplies ffmpeg and fpcalc.
+  RECORD_NODE_COMMIT: 2c82c0d78293a83dc45f856170a043985209e7ce
+
+jobs:
+  vectors:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out record-docs
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+
+      - name: Check out record-node for the toolchain script
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          repository: mistakia/record-node
+          ref: ${{ env.RECORD_NODE_COMMIT }}
+          path: record-node
+
+      - name: Install Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22.22.1
+
+      - name: Install pinned ffmpeg and fpcalc
+        run: sh record-node/cli/fetch-toolchain.sh "$RUNNER_TEMP/audio-tools" >> "$GITHUB_PATH"
+
+      - name: Install fixture dependencies
+        working-directory: spec/fixtures
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      # F13 reads the F10 and F12 JSON, so it runs after every other generator.
+      - name: Run every generator
+        working-directory: spec/fixtures
+        run: |
+          for generator in gen-*.mjs; do
+            [ "$generator" = gen-entry-acceptance-vector.mjs ] && continue
+            echo "== $generator"
+            node "$generator" > /dev/null
+          done
+          echo "== gen-entry-acceptance-vector.mjs"
+          node gen-entry-acceptance-vector.mjs > /dev/null
+
+      - name: Vectors are unchanged
+        run: |
+          git status --porcelain -- spec/fixtures/vectors
+          test -z "$(git status --porcelain -- spec/fixtures/vectors)"
+
+  node:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out record-docs
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+
+      - name: Check out record-node
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          repository: mistakia/record-node
+          ref: ${{ env.RECORD_NODE_COMMIT }}
+          path: record-node
+
+      - name: Install bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.4.0
+
+      - name: Install Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22.22.1
+
+      # dist/ is committed, so the node needs its dependencies but no build.
+      - name: Install record-node dependencies
+        working-directory: record-node
+        run: bun install --frozen-lockfile --ignore-scripts
+
+      - name: Install pinned ffmpeg and fpcalc
+        run: sh record-node/cli/fetch-toolchain.sh "$RUNNER_TEMP/audio-tools" >> "$GITHUB_PATH"
+
+      # dist/cli.js is not executable, and the suite runs one executable path.
+      - name: Write the node binary wrapper
+        run: |
+          printf '#!/bin/sh\nexec node "%s/record-node/dist/cli.js" "$@"\n' "$GITHUB_WORKSPACE" > "$RUNNER_TEMP/record-node"
+          chmod +x "$RUNNER_TEMP/record-node"
+          echo "RECORD_NODE_BINARY=$RUNNER_TEMP/record-node" >> "$GITHUB_ENV"
+
+      - name: Run the conformance suite
+        working-directory: conformance
+        run: npm test
