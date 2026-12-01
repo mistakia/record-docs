@@ -116,7 +116,7 @@ describe('conformance/conformance-case-map.md', () => {
   test('every row has a known disposition and the counts agree with the rows', () => {
     const unknown = rows.filter((row) => !DISPOSITIONS.includes(row.disposition))
     assert.deepEqual(unknown.map((row) => `${row.source_file}:${row.line} ${row.disposition}`), [], 'rows with an unknown disposition')
-    assert.equal(rows.length, 242, 'the map does not account for 242 cases')
+    assert.equal(rows.length, 244, 'the map does not account for 244 cases')
     assert.deepEqual(counts, tally(rows), 'the Counts line differs from the rows')
   })
 

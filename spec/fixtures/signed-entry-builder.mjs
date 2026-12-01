@@ -43,13 +43,16 @@ export const sign_entry = (unsigned, scalar) => {
 }
 
 // §3.4.4: the signature verifies under `key` over the entry without `key`
-// and `sig`, signed as sign_entry signs. Whether uppercase hex or a high-S
-// signature verifies is left as the reference node has it: no vector
-// carries either until the spec rules on them.
+// and `sig`, signed as sign_entry signs, and is lowercase hex of strict DER
+// with s at most half the curve order. noble's DER parser is strict, and
+// lowS rejects a high-S signature rather than normalizing it.
+const LOWERCASE_HEX = /^(?:[0-9a-f]{2})+$/
+
 export const signature_valid = (signed) => {
   const { key, sig, ...unsigned } = signed
+  if (!LOWERCASE_HEX.test(sig)) return false
   try {
-    return secp256k1.verify(hexToBytes(sig), sha256(encode(unsigned)), hexToBytes(key), { format: 'der', lowS: false })
+    return secp256k1.verify(hexToBytes(sig), sha256(encode(unsigned)), hexToBytes(key), { format: 'der', lowS: true })
   } catch {
     return false
   }

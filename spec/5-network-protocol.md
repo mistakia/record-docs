@@ -112,7 +112,7 @@ pubsub layer.
 
 **Trust.** Both records are inline, so an announcement authenticates
 itself without a fetch. A receiver MUST verify a `SignedEntry`'s
-signature before using it. It MUST check that an `about` entry's `id`
+signature (§3.4.4) before using it. It MUST check that an `about` entry's `id`
 is the announced `address` and that its signer is in that library's
 `write` list, and that a profile entry's `id` is the identity library
 address (§3.6.2) derived from its own `key`. A profile is the profile

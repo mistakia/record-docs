@@ -122,6 +122,17 @@ signatures (SHA-256 digest of the dag-cbor input bytes).
 Implementations MUST use ECDSA/secp256k1 with SHA-256 for
 compatibility.
 
+`entry.sig` has exactly one valid encoding: lowercase hex of a strict
+DER `SEQUENCE` of two `INTEGER`s, `r` then `s`, with every length in
+its shortest form, each integer in its shortest positive form, and no
+bytes after the sequence. `s` MUST be at most half the curve order.
+A writer MUST produce this encoding. A receiver MUST treat a signature
+in any other encoding as failing verification, including uppercase or
+mixed-case hex and the high-S form `(r, n - s)` of a valid signature.
+Without this rule anyone relaying an entry could re-encode its
+signature and so mint a second entry with a different hash and the
+same `next`.
+
 ### 3.4.5 Test vector
 
 This vector uses a **test-only** private key that MUST NOT be used
@@ -320,7 +331,7 @@ in the library's `write` list.
 Before appending a remotely-received entry to the local oplog, an
 implementation MUST:
 
-1. Verify the entry signature (`entry.sig`) over the deterministic
+1. Verify the entry signature (`entry.sig`, §3.4.4) over the deterministic
    serialisation of the unsigned entry using `entry.key` as the
    verification key.
 2. Verify that `entry.key` appears in the library's AC `write` list,

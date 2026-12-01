@@ -207,20 +207,87 @@ add('signer-outside-write-list', opened({ chain: RECORDSTORE, batches: [[put_by(
 }
 
 {
-  // §3.4.3, §3.4.4: a signature that is not lowercase DER hex fails. Each
-  // bad entry is a valid owner entry with only its sig replaced: non-hex, the
-  // same signature in compact 64-byte form, empty, and DER with a trailing
-  // byte. The reference signature check decides them, beside a control.
-  const [control, ...genuine] = ['control', 'non-hex', 'compact', 'empty', 'trailing'].map((fingerprint) => put_by(RECORDSTORE, OWNER, track({ fingerprint: `sig-${fingerprint}` })))
+  // §3.4.3, §3.4.4: a signature that is not lowercase hex of strict low-S
+  // DER fails. Each bad entry is a valid owner entry with only its sig
+  // replaced: non-hex, the same signature in compact 64-byte form, empty,
+  // DER with a trailing byte, and five re-encodings of the same signature
+  // that a lax verifier would accept, any of which would let a relay mint a
+  // twin entry: uppercase hex, the high-S twin (r, n - s), a long-form
+  // length, r with a needless leading zero, and r without the zero that
+  // keeps it positive. The reference signature check decides them, beside a
+  // control.
+  const twins = ['uppercase-hex', 'high-s', 'ber-long-form-length', 'non-minimal-integer', 'negative-integer']
   const der = (block) => block.signed.sig
+  const der_integer = (bytes) => [0x02, bytes.length, ...bytes]
+  const der_sequence = (body, length_bytes = [body.length]) => bytesToHex(Uint8Array.from([0x30, ...length_bytes, ...body]))
+  // r and s as DER integer contents in shortest positive form, from the
+  // signature's own DER.
+  const integers = (block) => {
+    const bytes = hexToBytes(der(block))
+    const r = bytes.slice(4, 4 + bytes[3])
+    const s = bytes.slice(6 + bytes[3])
+    return { r, s }
+  }
+  const high_bit_r = (block) => (integers(block).r[0] === 0x00)
+  // negative-integer needs an r whose top bit is set, so its shortest
+  // positive form carries a leading zero to drop. The fingerprint that
+  // yields one is found deterministically.
+  const owner_entry = (name, accept = () => true) => {
+    for (let attempt = 0; ; attempt += 1) {
+      const block = put_by(RECORDSTORE, OWNER, track({ fingerprint: attempt === 0 ? `sig-${name}` : `sig-${name}-${attempt}` }))
+      if (accept(block)) return block
+    }
+  }
+  const [control, ...genuine] = ['control', 'non-hex', 'compact', 'empty', 'trailing', ...twins].map((name) => owner_entry(name, name === 'negative-integer' ? high_bit_r : undefined))
   const encodings = [
     (block) => `zz${der(block).slice(2)}`,
     (block) => bytesToHex(secp256k1.Signature.fromBytes(hexToBytes(der(block)), 'der').toBytes('compact')),
     () => '',
-    (block) => `${der(block)}00`
+    (block) => `${der(block)}00`,
+    (block) => der(block).toUpperCase(),
+    (block) => {
+      const { r, s } = secp256k1.Signature.fromBytes(hexToBytes(der(block)), 'der')
+      return bytesToHex(new secp256k1.Signature(r, secp256k1.Point.CURVE().n - s).toBytes('der'))
+    },
+    (block) => {
+      const body = hexToBytes(der(block)).slice(2)
+      return der_sequence(body, [0x81, body.length])
+    },
+    (block) => {
+      const { r, s } = integers(block)
+      return der_sequence([...der_integer([0x00, ...r]), ...der_integer(s)])
+    },
+    (block) => {
+      const { r, s } = integers(block)
+      return der_sequence([...der_integer(r.slice(1)), ...der_integer(s)])
+    }
   ]
   const bad = genuine.map((block, index) => forged({ ...block.signed, sig: encodings[index](block) }))
-  if (!genuine.every(({ signed }) => signature_valid(signed))) throw new Error('a bad-signature-encoding twin does not verify')
+  if (!genuine.every(({ signed }) => signature_valid(signed))) throw new Error('a bad-signature-encoding source signature does not verify')
+  // Each re-encoding twin carries the same signature as its source: read
+  // laxly (any hex case, any length form, integers unsigned), it gives the
+  // source's r and s, or r and n - s. The strict check must reject it.
+  const lax_integers = (sig) => {
+    const bytes = hexToBytes(sig.toLowerCase())
+    let at = 1
+    const length = bytes[at] & 0x80 ? (at += 1 + (bytes[at] & 0x7f), bytes[at - 1]) : bytes[at++]
+    if (bytes[0] !== 0x30 || at + length !== bytes.length) throw new Error('not a DER sequence')
+    const read = () => {
+      const size = bytes[at + 1]
+      const value = BigInt(`0x${bytesToHex(bytes.slice(at + 2, at + 2 + size))}`)
+      at += 2 + size
+      return value
+    }
+    return { r: read(), s: read() }
+  }
+  for (const [offset, name] of twins.entries()) {
+    const index = 4 + offset
+    const source = secp256k1.Signature.fromBytes(hexToBytes(der(genuine[index])), 'der')
+    const twin = bad[index].signed.sig
+    const { r, s } = lax_integers(twin)
+    const same_signature = r === source.r && (s === source.s || s === secp256k1.Point.CURVE().n - source.s)
+    if (twin === der(genuine[index]) || !same_signature || signature_valid({ ...genuine[index].signed, sig: twin })) throw new Error(`bad-signature-encoding twin ${name} is not a rejected re-encoding of its source signature`)
+  }
   const signed_only = (blocks) => blocks.filter(({ signed }) => SKIP_SIGNATURE_CHECK || signature_valid(signed))
   add('bad-signature-encoding', opened({ chain: RECORDSTORE, batches: [[control, ...bad]], accept: signed_only([control, ...bad]) }))
 }

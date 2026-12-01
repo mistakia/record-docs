@@ -1,12 +1,12 @@
 # Record conformance case map
 
-Every static `test(` / `it(` case in record-node's `test/conformance/*.test.ts` (242 cases in 23 files), and where it lives in the language-neutral suite. Each row has one disposition:
+Every static `test(` / `it(` case in record-node's `test/conformance/*.test.ts` (244 cases in 23 files), and where it lives in the language-neutral suite. Each row has one disposition:
 
 - **runner**: a black-box case in `conformance/cases/`, named by its planned title, run against the binary `RECORD_NODE_BINARY` names over chapter 7 HTTP and WebSocket, two loopback nodes, or the token CLI.
 - **vector**: a case in a JSON file under `spec/fixtures/vectors/`, named by a short case name, which each implementation's own tests read. `entry-acceptance-vector.json` (F13) carries every receive-side verdict on a crafted entry; the `vectors.test.ts` fixture self-checks map to the vector file whose generator self-checks them.
 - **dropped**: no black-box or vector form, with the reason. A case needing a raw libp2p peer moves to the follow-up `build-record-wire-level-conformance-peer`.
 
-Counts: 64 runner, 133 vector, 45 dropped. Line numbers are record-node's at the time of mapping; `capabilities.test.ts:62` is one static case that expands at runtime to one test per F10 verdict label.
+Counts: 64 runner, 135 vector, 45 dropped. Line numbers are record-node's at the time of mapping; `capabilities.test.ts:62` is one static case that expands at runtime to one test per F10 verdict label.
 
 Import failure cases assert an `import:error` event and no new track, and also the error code for the two failures chapter 7 names one for: `DEGENERATE_FINGERPRINT` and `TRACK_ID_COLLISION` (§6.4.1). Wall-clock rules become liveness checks where two nodes show the effect.
 
@@ -317,13 +317,15 @@ Import failure cases assert an `import:error` event and no new track, and also t
 | 37 | §3.4.2 [MUST] the signing input is the dag-cbor encoding of the unsigned entry | vector | `signing-vector.json`: `signing` |
 | 42 | §3.4.2 [MUST] identical entry objects encode to byte-identical dag-cbor | vector | `signing-vector.json`: `unsigned-entry-reordered-keys` |
 | 48 | §3.4.4 [MUST] signatures are ECDSA over secp256k1 on the SHA-256 digest, DER-encoded | vector | `signing-vector.json`: `signing` |
-| 56 | §3.4.5 [MUST] the test-only private key k=1 is refused as a real identity | runner | `http-api-conformance.test.mjs`: §3.4.5 [MUST NOT] the test-only private key k=1 must not be used: POST /identity/import refuses it |
-| 60 | §3.4.5 [MUST] the F0 unsigned entry encodes to exactly the 468 spec bytes | vector | `signing-vector.json`: `signing` (`unsigned_cbor_hex` is 468 bytes) |
-| 65 | §3.4.5 [vector] the F0 SHA-256 digest is fd55233a… | vector | `signing-vector.json`: `signing` |
-| 69 | §3.4.5 [vector] the F0 RFC 6979 signature is 3045022100ab7ece3c… | vector | `signing-vector.json`: `signing` |
-| 73 | §3.4.5 [vector] verify_entry_signature accepts the F0 signed entry | vector | `signing-vector.json`: `f0-signature-verifies` (and `f0-tampered-clock-fails-verification`) |
-| 78 | §4.1.1 [MUST] the F0 signed entry hash is zBwWX7sbGgnam… (§4.1.1, §4.1.2) | vector | `signing-vector.json`: `signed-entry` |
-| 85 | §4.1.2 [vector] the child entry with non-empty next hashes to zBwWX6N1WUQh…, with next stored as strings | vector | `signing-vector.json`: `child-entry` |
+| 56 | §3.4.4 [MUST] a signature in uppercase hex fails verification | vector | `entry-acceptance-vector.json`: `bad-signature-encoding` |
+| 61 | §3.4.4 [MUST] a signature with s above half the curve order fails verification | vector | `entry-acceptance-vector.json`: `bad-signature-encoding` |
+| 68 | §3.4.5 [MUST] the test-only private key k=1 is refused as a real identity | runner | `http-api-conformance.test.mjs`: §3.4.5 [MUST NOT] the test-only private key k=1 must not be used: POST /identity/import refuses it |
+| 72 | §3.4.5 [MUST] the F0 unsigned entry encodes to exactly the 468 spec bytes | vector | `signing-vector.json`: `signing` (`unsigned_cbor_hex` is 468 bytes) |
+| 77 | §3.4.5 [vector] the F0 SHA-256 digest is fd55233a… | vector | `signing-vector.json`: `signing` |
+| 81 | §3.4.5 [vector] the F0 RFC 6979 signature is 3045022100ab7ece3c… | vector | `signing-vector.json`: `signing` |
+| 85 | §3.4.5 [vector] verify_entry_signature accepts the F0 signed entry | vector | `signing-vector.json`: `f0-signature-verifies` (and `f0-tampered-clock-fails-verification`) |
+| 90 | §4.1.1 [MUST] the F0 signed entry hash is zBwWX7sbGgnam… (§4.1.1, §4.1.2) | vector | `signing-vector.json`: `signed-entry` |
+| 97 | §4.1.2 [vector] the child entry with non-empty next hashes to zBwWX6N1WUQh…, with next stored as strings | vector | `signing-vector.json`: `child-entry` |
 
 ## size-bounds.test.ts
 
@@ -390,8 +392,8 @@ Import failure cases assert an `import:error` event and no new track, and also t
 | merge-ordering.test.ts | 0 | 12 | 0 | 12 |
 | network-protocol.test.ts | 3 | 4 | 4 | 11 |
 | replication.test.ts | 4 | 1 | 7 | 12 |
-| signing-vector.test.ts | 1 | 10 | 0 | 11 |
+| signing-vector.test.ts | 1 | 12 | 0 | 13 |
 | size-bounds.test.ts | 1 | 3 | 1 | 5 |
 | traversal-bounds.test.ts | 0 | 2 | 9 | 11 |
 | vectors.test.ts | 0 | 11 | 0 | 11 |
-| **all 23 files** | **64** | **133** | **45** | **242** |
+| **all 23 files** | **64** | **135** | **45** | **244** |
