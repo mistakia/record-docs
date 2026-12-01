@@ -1,5 +1,13 @@
 # Record Protocol Specification — Changelog
 
+## v2.3.0 — 2026-11-30
+
+Minor version, new receive-side requirement and new vector cases, no API change, per task user:task/record/require-strict-record-signature-encoding.md. A v2.2 peer accepts entries a v2.3 peer rejects, so the two disagree on acceptance, as v2.2.0 peers did with v2.1.
+
+- **One signature encoding (§3.4.4).** `entry.sig` MUST be lowercase hex of strict DER with `s` at most half the curve order. Writers MUST produce it, and receivers MUST treat any other encoding as failing verification. Before this, anyone relaying an entry could re-encode its signature as uppercase hex or as the high-S twin `(r, n - s)`, and so mint a second entry with a new hash and the same `next`, which adds a sibling head. The reference writers already produce this encoding. A scan of the canonical node's 900,859 stored entries found none in another encoding.
+- **Verify sites cite §3.4.4.** §3.5.4 step 1 and the announcement trust rule (§5) now cite §3.4.4, beside §4.5.
+- **F13 signature encodings.** `bad-signature-encoding` gains five rejected twins of valid signatures: uppercase hex, high S, a BER long-form length, a non-minimal integer and a negative integer. This supersedes the v2.2.3 note that held uppercase hex and high S out of the vectors.
+
 ## v2.2.4 — 2026-11-30
 
 Toolchain pin and vector change, no protocol or API change, per task user:task/record-node/move-record-node-ingest-toolchain-off-ffmpeg-7-1-1.md.

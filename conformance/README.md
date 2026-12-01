@@ -55,4 +55,4 @@ It prints one line per vector file and exits non-zero on any disagreement or on 
 
 ## Where each reference case went
 
-`conformance-case-map.md` lists all 242 of record-node's original conformance cases, each with where it now lives: a case here, a vector file and case name, or dropped with the reason. Cases that need a raw libp2p peer (hostile entries on the wire, raw gossipsub observation, a dial without the swarm key) wait for a wire-level peer this suite does not have yet.
+`conformance-case-map.md` lists all 244 of record-node's original conformance cases, each with where it now lives: a case here, a vector file and case name, or dropped with the reason. Cases that need a raw libp2p peer (hostile entries on the wire, raw gossipsub observation, a dial without the swarm key) wait for a wire-level peer this suite does not have yet.
