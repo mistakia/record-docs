@@ -34,14 +34,45 @@ Cases are titled by the spec clause they check (`§8.4.6 [MUST] ...`). A case ti
 
 ## The node contract
 
-The spec fixes only `--port` and `--data-dir` (§8.4.2). The suite also relies on the following, which canonical, the VPS relay and the desktop application all depend on:
+The spec fixes only `--port` and `--data-dir` (§8.4.2). The suite also relies on the contract below, which canonical, the VPS relay node and the desktop application all depend on. record-node's key sets are in `src/config.ts`, `src/peer/config.ts` and `src/adapter/libp2p/config.ts`; the Rust node in record-rust keeps the same sets in `crates/record-node/src/config.rs`.
 
-- `--config <file>`, a JSON object with record-node's key set: top-level keys, peer keys and the `network` object. An unknown key at any level fails the start with exit status 1. The suite keeps nodes off the public network with `"network": false` or a loopback network config (public mode, `listen` on `/ip4/127.0.0.1/tcp/0`, an explicit `bootstrap`, and mDNS, DHT, UPnP, mainline rendezvous and relay server off).
-- `ytdlp_path`, a top-level config key naming the yt-dlp executable the node runs for `GET /resolve`. The node calls it with yt-dlp's arguments, the URL last, and reads one JSON record per stdout line. The resolve cases hand it a fake that answers fixed records for public IP-literal URLs, so no network is reached.
-- `"dht": true` in the `network` object turns on the content network's DHT, through which a node bootstrapped from one peer discovers other peers. The discovery case runs three loopback nodes with it on; every other case keeps it off.
+### Command line
+
+- `record-node [--port <n>] [--data-dir <dir>] [--config <file>]`. Without `--config`, `RECORD_CONFIG` names the file. A flag overrides the file, and the file overrides the defaults: port 3000, host `127.0.0.1`, data directory `~/.record`.
+- `token issue --label <label> [--manages <address>] [--connect-uri]`, `token list` and `token revoke <id>`, each with `--data-dir` and `--config`. `issue` prints only the token, or the connect URI, on stdout.
 - Exit statuses: 0 after SIGTERM, 75 on a held data-directory lock (§8.4.6), 1 on any other start failure.
-- `token issue --label <label> [--manages <address>] [--connect-uri]`, `token list` and `token revoke <id>`, each with `--data-dir`. `issue` prints only the token, or the connect URI, on stdout.
-- `GET /api/network-census` when `census` is on. It is implementation-only and outside chapter 7.
+
+### Config file
+
+A JSON object. An unknown key at any level, including inside `network` and its nested objects, fails the start with exit status 1, and so does a value of the wrong type.
+
+| Key | Meaning | Set by |
+| --- | --- | --- |
+| `port`, `host` | API listener | canonical, VPS, desktop |
+| `cors_origins` | browser origins the API allows; never `null` | canonical, VPS, desktop |
+| `remote_listener` | `{host, port}`, a second listener that requires an access token | canonical |
+| `managed_label_libraries` | label library address to the id of the one token allowed to write it | canonical |
+| `node_url` | the origin clients reach this node's API at | canonical |
+| `local_network_advertisement` | advertise `node_url` as `_record-api._tcp` on the local network | canonical |
+| `data_dir`, `index_dir` | data directory and the directory of the node's own indexes | canonical, VPS |
+| `ytdlp_path` | the yt-dlp executable `GET /resolve` runs, called with yt-dlp's arguments and the URL last, one JSON record read per stdout line | desktop |
+| `ffmpeg_path`, `fpcalc_path` | the ingest toolchain, ffmpeg 9.1 and fpcalc 1.6.2 | canonical, desktop |
+| `allow_toolchain_mismatch` | run ingest on other tool versions | none |
+| `ingest_prepare_concurrency`, `traversal_concurrency` | worker counts | none |
+| `traversal_timeout_ms`, `audio_fetch_timeout_ms`, `blob_fetch_timeout_ms` | fetch time limits | none |
+| `audio_cache_max_bytes` | the `index_only` audio block cache bound | none |
+| `heads_interval_ms`, `announce_interval_ms` | heads exchange and announcement periods, floors 1000 and 5000 | none |
+| `announce` | publish `RECORD` announcements | canonical (`false`) |
+| `census` | keep the network census under `<data_dir>/census`; needs a network | VPS |
+| `network` | `false`, or the object below | canonical, VPS, desktop |
+
+The `network` object's keys: `mode` (`public`, `masked` or `relayed`), `listen`, `announce_addresses`, `bootstrap`, `mdns`, `dht`, `upnp`, `mainline_rendezvous` (`true`, `false`, or an object of `dht_bootstrap`, `port`, `lookup_interval_ms`, `dial_private`), `relay_server` (`true`, `false`, or `{allowed_peer_ids}`), `relay_address`, `tor` (`{socks_address}`) and `peer_allowlist`. A mode fixes some keys, and setting one to anything but the mode's value is refused: public fixes `relay_address` and `tor`; masked fixes `listen`, `announce_addresses`, `mdns`, `upnp`, `mainline_rendezvous`, `relay_server` and `relay_address`; relayed fixes those but `tor` in place of `relay_address`. Canonical runs relayed with `relay_address`; the VPS runs public with `listen`, `announce_addresses`, `mdns`, `upnp`, `mainline_rendezvous` and `relay_server`; the desktop runs masked with `tor`.
+
+The suite keeps nodes off the public network with `"network": false` or a loopback network config: public mode, `listen` on `/ip4/127.0.0.1/tcp/0`, an explicit `bootstrap`, and mDNS, DHT, UPnP, mainline rendezvous and relay server off. Its discovery case runs three loopback nodes with `"dht": true`, through which a node bootstrapped from one peer discovers the others. The resolve cases set `ytdlp_path` to a fake that answers fixed records for public IP-literal URLs, so no network is reached.
+
+### Network census
+
+`GET /api/network-census[?date=YYYY-MM-DD]` answers one UTC day's row, today's in progress by default, when `census` is on: 400 on a malformed date, 404 when there is no row. It is implementation-only, outside chapter 7, and behind the API's usual authentication. Each ended day appends one JSON line to `<data_dir>/census/<YYYY-MM-DD>.jsonl` with `date`, `complete`, `distinct_peer_count`, `peak_connection_count`, `median_connection_count`, `masked_peer_count`, `announced_library_count`, `node_version_counts` (versions held by at least 3 peers keep their names, at most 16, the rest count as `other`), `rendezvous_address_count` (`null` without a rendezvous) and, on the week's last day, `weekly_distinct_peer_count`. A row holds counts only, never an address or a peer id.
 
 ## Cross-checking the vectors
 
